@@ -149,9 +149,9 @@ export const starFractions = (rating: number) =>
   Array.from({ length: 5 }, (_, index) =>
     Math.max(0, Math.min(1, rating - index)),
   );
-// Limites da API (MealRequest / DishRequest): até 10 fotos por meal — uma por prato —,
-// nome do prato até 150 e crítica até 10.000 caracteres.
-export const maxDishes = 10;
+// Limites da API (MealRequest / DishRequest, decisão 7 de 01/12): até 50 pratos por meal — uma foto por
+// prato —, nome do prato até 150 e crítica até 10.000 caracteres.
+export const maxDishes = 50;
 export const maxDishName = 150;
 export const maxReview = 10_000;
 

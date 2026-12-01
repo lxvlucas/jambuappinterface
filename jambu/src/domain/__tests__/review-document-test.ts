@@ -3,6 +3,7 @@ import {
   addLink,
   editReview,
   insertDish,
+  linkError,
   normalizeUrl,
   replaceReviewRange,
   reviewSegments,
@@ -62,6 +63,8 @@ describe("safeExternalUrl", () => {
     expect(safeExternalUrl("javascript:alert(1)")).toBeNull();
     expect(safeExternalUrl("data:text/html,test")).toBeNull();
     expect(safeExternalUrl("https://example.com/prato")).toBe("https://example.com/prato");
+    // Decisão 8 (01/12): a API só aceita https; http não vira link clicável.
+    expect(safeExternalUrl("http://example.com/prato")).toBeNull();
   });
 });
 
@@ -93,12 +96,14 @@ describe("normalizeUrl · endereço digitado no link", () => {
     ["jambu.app", "https://jambu.app/"],
     ["www.instagram.com/jambu", "https://www.instagram.com/jambu"],
     ["https://jambu.app/restaurante", "https://jambu.app/restaurante"],
-    ["  http://exemplo.com  ", "http://exemplo.com/"],
+    ["  https://exemplo.com  ", "https://exemplo.com/"],
   ])("%s → %s", (input, url) => {
     expect(normalizeUrl(input)).toBe(url);
   });
 
-  it.each(["", "   ", "javascript:alert(1)", "ftp://arquivo", "não é link"])("recusa %p", (input) => {
+  // Decisão 8 (01/12): só https (a API recusa http), com host, sem usuário/senha e até 2.048 caracteres.
+  it.each(["", "   ", "javascript:alert(1)", "ftp://arquivo", "não é link", "http://exemplo.com", "https://user:senha@jambu.app",
+    `https://jambu.app/${"a".repeat(2040)}`])("recusa %p", (input) => {
     expect(normalizeUrl(input)).toBeNull();
   });
 });
@@ -136,5 +141,17 @@ describe("insertDish", () => {
   it("com seleção, troca o trecho pelo prato", () => {
     const result = insertDish({ text: "O pão estava ótimo", marks: [] }, { start: 2, end: 5 }, "d1", "Pão de queijo");
     expect(result.doc.text).toBe("O Pão de queijo estava ótimo");
+  });
+});
+
+describe("linkError · motivo mostrado no campo de link", () => {
+  it("aceita endereço válido", () => {
+    expect(linkError("jambu.app")).toBeNull();
+  });
+  it("explica quando o link é http", () => {
+    expect(linkError("http://exemplo.com")).toBe("Use um link que comece com https://.");
+  });
+  it("pede um endereço de site no resto", () => {
+    expect(linkError("não é link")).toBe("Digite um endereço de site, como jambu.app.");
   });
 });

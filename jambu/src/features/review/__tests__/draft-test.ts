@@ -125,10 +125,10 @@ describe("fotos escolhidas viram pratos", () => {
   });
 
   it(`não passa de ${maxDishes} pratos: o excesso é ignorado`, () => {
-    const urls = Array.from({ length: 12 }, (_, index) => `file:///${index}.jpg`);
+    const urls = Array.from({ length: maxDishes + 2 }, (_, index) => `file:///${index}.jpg`);
     const draft = draftReducer(emptyDraft, { type: "photos", photos: shots(...urls), makeId: nextId });
     expect(draft.dishes).toHaveLength(maxDishes);
-    expect(draft.dishes.at(-1)?.imageUrl).toBe("file:///9.jpg");
+    expect(draft.dishes.at(-1)?.imageUrl).toBe(`file:///${maxDishes - 1}.jpg`);
     expect(remainingSlots(draft)).toBe(0);
     expect(remainingSlots(emptyDraft)).toBe(maxDishes);
   });
