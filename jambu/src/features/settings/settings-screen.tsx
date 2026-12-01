@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSessao } from "@/data/auth/auth-provider";
 import { updatePreferences, usePreferences } from "@/data/preferences-store";
 import { useJambuTheme, type ThemePreference } from "@/design/theme";
 import type { Preferences } from "@/domain/preferences";
@@ -18,7 +19,7 @@ const themes: { value: ThemePreference; label: string }[] = [
   { value: "light", label: "Claro" },
 ];
 const themeLabel = (value: ThemePreference) => themes.find((theme) => theme.value === value)!.label;
-const needsLogin = "Disponível quando o login chegar.";
+const needsLogin = "Disponível em breve.";
 
 function ThemeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { colors, preference, setPreference } = useJambuTheme();
@@ -55,6 +56,7 @@ export function SettingsScreen() {
   const { colors, preference } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const { notify } = usePreferences();
+  const { sessao } = useSessao();
   const [choosingTheme, setChoosingTheme] = useState(false);
   const setNotify = (key: keyof Preferences["notify"]) => (value: boolean) =>
     updatePreferences((current) => ({ ...current, notify: { ...current.notify, [key]: value } }));
@@ -93,8 +95,8 @@ export function SettingsScreen() {
           <SettingsRow label="Versão" value={Constants.expoConfig?.version ?? "—"} />
         </SettingsGroup>
         <SettingsGroup title="Sessão" footer={needsLogin}>
-          {/* Ainda sem sessão de verdade (P0-8): "Sair" só abre o login, para testar as telas. */}
-          <SettingsRow label="Sair" destructive onPress={() => router.push("/login")} />
+          {/* Sair revoga a sessão e apaga o refresh do aparelho; o guard da navegação leva ao login. */}
+          <SettingsRow label="Sair" destructive onPress={() => void sessao.sair()} />
           <SettingsRow label="Excluir conta" disabled destructive />
         </SettingsGroup>
       </ScrollView>

@@ -8,14 +8,31 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Stack as JsStack, TransitionPresets } from "expo-router/js-stack";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useQueryClient } from "@tanstack/react-query";
+import { SessaoProvider, useSessao } from "@/data/auth/auth-provider";
 import { QueryProvider } from "@/data/query-provider";
 import { JambuThemeProvider, useJambuTheme } from "@/design/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+/** Rotas que exigem sessão (o guard leva ao login quando ela acaba). O login só existe sem sessão. */
+const ROTAS_COM_SESSAO = ["meal/[id]", "restaurant/[id]", "user/[id]", "list/[id]", "notifications", "settings"] as const;
+
 function RootNavigator() {
   const { colors, dark } = useJambuTheme();
   const base = dark ? DarkTheme : DefaultTheme;
+  const { estado } = useSessao();
+  const queryClient = useQueryClient();
+  const entrou = estado === "entrou";
+  // Saiu (ou a sessão expirou): nada da conta anterior fica no cache de dados.
+  useEffect(() => {
+    if (estado === "saiu") queryClient.clear();
+  }, [estado, queryClient]);
+  // A splash fica até a sessão saber se entra ou não: quem já está logado não vê o login piscar.
+  useEffect(() => {
+    if (estado !== "carregando") SplashScreen.hideAsync().catch(() => {});
+  }, [estado]);
+  if (estado === "carregando") return null;
   return (
     // O tema do navigator pinta o fundo das cenas nativas e evita o flash branco na transição.
     <ThemeProvider
@@ -25,7 +42,7 @@ function RootNavigator() {
       }}
     >
       <StatusBar style={dark ? "light" : "dark"} />
-      {Platform.OS === "android" ? <AndroidStack /> : <NativeStack />}
+      {Platform.OS === "android" ? <AndroidStack entrou={entrou} /> : <NativeStack entrou={entrou} />}
     </ThemeProvider>
   );
 }
@@ -34,24 +51,29 @@ function RootNavigator() {
  * iOS: pilha nativa. O push do post já é o do sistema — o post desliza por cima e, ao voltar,
  * sai para a direita revelando o feed.
  */
-function NativeStack() {
+function NativeStack({ entrou }: { entrou: boolean }) {
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="review" options={{ presentation: "fullScreenModal" }} />
-      {/* Login: tela cheia por cima de tudo, sem o gesto de voltar (só os botões da tela). */}
-      <Stack.Screen name="login" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
-      {/* Comentários: sheet próprio (features/meal/comments-sheet). A tela é transparente e sem
-          animação do sistema; a entrada, o arraste e a saída são todos do sheet. */}
-      <Stack.Screen
-        name="comments/[mealId]"
-        options={{
-          presentation: "transparentModal",
-          animation: "none",
-          gestureEnabled: false,
-          contentStyle: { backgroundColor: "transparent" },
-        }}
-      />
+      <Stack.Protected guard={entrou}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="review" options={{ presentation: "fullScreenModal" }} />
+        {/* Comentários: sheet próprio (features/meal/comments-sheet). A tela é transparente e sem
+            animação do sistema; a entrada, o arraste e a saída são todos do sheet. */}
+        <Stack.Screen
+          name="comments/[mealId]"
+          options={{
+            presentation: "transparentModal",
+            animation: "none",
+            gestureEnabled: false,
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        />
+        {ROTAS_COM_SESSAO.map((name) => <Stack.Screen key={name} name={name} />)}
+      </Stack.Protected>
+      {/* Login: sem sessão, é a única tela; sem gesto de voltar (só os botões da tela). */}
+      <Stack.Protected guard={!entrou}>
+        <Stack.Screen name="login" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
     </Stack>
   );
 }
@@ -62,7 +84,7 @@ function NativeStack() {
  * entrava sozinho. Aqui o post fica montado por cima até o fim e sai para a direita revelando o
  * feed, igual ao iPhone. A animação roda no driver nativo.
  */
-function AndroidStack() {
+function AndroidStack({ entrou }: { entrou: boolean }) {
   const { colors } = useJambuTheme();
   return (
     <JsStack
@@ -72,18 +94,23 @@ function AndroidStack() {
         cardStyle: { backgroundColor: colors.background },
       }}
     >
-      <JsStack.Screen name="(tabs)" />
-      <JsStack.Screen name="review" options={{ ...TransitionPresets.ModalSlideFromBottomIOS }} />
-      <JsStack.Screen name="login" options={{ ...TransitionPresets.ModalSlideFromBottomIOS, gestureEnabled: false }} />
-      <JsStack.Screen
-        name="comments/[mealId]"
-        options={{
-          presentation: "transparentModal",
-          animation: "none",
-          gestureEnabled: false,
-          cardStyle: { backgroundColor: "transparent" },
-        }}
-      />
+      <JsStack.Protected guard={entrou}>
+        <JsStack.Screen name="(tabs)" />
+        <JsStack.Screen name="review" options={{ ...TransitionPresets.ModalSlideFromBottomIOS }} />
+        <JsStack.Screen
+          name="comments/[mealId]"
+          options={{
+            presentation: "transparentModal",
+            animation: "none",
+            gestureEnabled: false,
+            cardStyle: { backgroundColor: "transparent" },
+          }}
+        />
+        {ROTAS_COM_SESSAO.map((name) => <JsStack.Screen key={name} name={name} />)}
+      </JsStack.Protected>
+      <JsStack.Protected guard={!entrou}>
+        <JsStack.Screen name="login" options={{ gestureEnabled: false }} />
+      </JsStack.Protected>
     </JsStack>
   );
 }
@@ -92,9 +119,7 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     Figtree: require("@/assets/fonts/Figtree.ttf"),
   });
-  useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
+  // A splash some no RootNavigator, quando a sessão já sabe se entra ou não.
   if (!loaded && !error) return null;
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -103,7 +128,9 @@ export default function RootLayout() {
         <KeyboardProvider>
           <JambuThemeProvider>
             <QueryProvider>
-              <RootNavigator />
+              <SessaoProvider>
+                <RootNavigator />
+              </SessaoProvider>
             </QueryProvider>
           </JambuThemeProvider>
         </KeyboardProvider>
