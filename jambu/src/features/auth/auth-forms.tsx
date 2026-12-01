@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useJambuTheme } from "@/design/theme";
+import type { ResultadoEnvio } from "@/data/auth/mensagens";
 import { isEmail, loginForm, passwordMinLength, recoverForm, signupForm, usernameError } from "@/domain/auth-form";
 import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
@@ -8,8 +9,8 @@ import { CloseButton } from "@/ui/close-button";
 import { Icon } from "@/ui/icon";
 import { TextField } from "@/ui/text-field";
 
-// Conteúdos do sheet de login (Figma "Login · 02–06"). Só a interface: quem entra de verdade
-// (token, API) é o item P0-8 do backlog — por isso cada envio recebe a ação de fora.
+// Conteúdos do sheet de login (Figma "Login · 02–06"). Só a interface: quem entra de verdade (sessão,
+// API) é a Sessao (src/data/auth), que a tela de login passa em cada envio.
 
 type Header = { title?: string; onClose: () => void; onBack?: () => void };
 
@@ -54,14 +55,37 @@ function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-type Submit<T> = (values: T) => Promise<"ok" | "invalid">;
+type Submit<T> = (values: T) => Promise<ResultadoEnvio>;
+
+/** O Render dorme sem tráfego: o 1º envio pode levar até dois minutos enquanto a API acorda. */
+const DEMORA_MS = 8_000;
+function useDemorando(enviando: boolean) {
+  const [demorou, setDemorou] = useState(false);
+  useEffect(() => {
+    if (!enviando) return;
+    const espera = setTimeout(() => setDemorou(true), DEMORA_MS);
+    return () => clearTimeout(espera);
+  }, [enviando]);
+  return enviando && demorou;
+}
+
+function AvisoDemora({ visivel }: { visivel: boolean }) {
+  return visivel ? (
+    <AppText variant="fieldHelp" tone="muted" style={styles.center} accessibilityLiveRegion="polite">
+      Conectando ao servidor… a primeira vez pode levar até dois minutos.
+    </AppText>
+  ) : null;
+}
 
 export function LoginForm({
+  aviso = null,
   onClose,
   onSubmit,
   onSignup,
   onForgot,
 }: {
+  /** Mensagem ao abrir (ex.: "Sua sessão expirou."). */
+  aviso?: string | null;
   onClose: () => void;
   onSubmit: Submit<{ email: string; password: string }>;
   onSignup: () => void;
@@ -71,16 +95,20 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [sending, setSending] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const [erro, setErro] = useState<string | null>(aviso);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const check = loginForm({ email, password });
+  const demorando = useDemorando(sending);
 
   const submit = async () => {
     if (!check.canSubmit || sending) return;
     setSending(true);
+    setErro(null);
     const result = await onSubmit({ email: email.trim(), password });
     setSending(false);
     // Figma "Login · 03": a senha fica marcada e a mensagem não diz qual dos dois errou.
     setInvalid(result === "invalid");
+    setErro(typeof result === "object" ? result.erro : null);
   };
 
   return (
@@ -94,6 +122,7 @@ export function LoginForm({
             onChangeText={(value) => {
               setEmail(value);
               setInvalid(false);
+              setErro(null);
             }}
             placeholder="seu@email.com"
             keyboardType="email-address"
@@ -110,6 +139,7 @@ export function LoginForm({
             onChangeText={(value) => {
               setPassword(value);
               setInvalid(false);
+              setErro(null);
             }}
             placeholder="Sua senha"
             secret
@@ -119,12 +149,13 @@ export function LoginForm({
             returnKeyType="go"
             onSubmitEditing={() => void submit()}
             inputRef={passwordRef}
-            error={invalid ? "E-mail ou senha incorretos. Tente de novo." : null}
+            error={invalid ? "E-mail ou senha incorretos. Tente de novo." : erro}
           />
         </View>
         <TextLink label="Esqueci minha senha" onPress={() => onForgot(email.trim())} />
       </View>
       <View style={styles.actionsTight}>
+        <AvisoDemora visivel={demorando} />
         <Button label="Entrar" onPress={() => void submit()} disabled={!check.canSubmit} loading={sending} />
         <SwitchLine text="Não tem conta?" action="Criar conta" onPress={onSignup} />
       </View>
@@ -144,6 +175,8 @@ export function SignupForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [sending, setSending] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const demorando = useDemorando(sending);
   const check = signupForm({ name, username, email, password });
   const started = Boolean(name || username || email || password);
   const usernameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -153,8 +186,10 @@ export function SignupForm({
   const submit = async () => {
     if (!check.canSubmit || sending) return;
     setSending(true);
-    await onSubmit({ name: name.trim(), username, email: email.trim(), password });
+    setErro(null);
+    const result = await onSubmit({ name: name.trim(), username, email: email.trim(), password });
     setSending(false);
+    setErro(typeof result === "object" ? result.erro : null);
   };
 
   // O "@" aparece sozinho: o campo mostra "@lucas" e o domínio tira o "@" antes de validar.
@@ -222,11 +257,16 @@ export function SignupForm({
       </View>
       <View style={styles.actions}>
         {/* Figma "Jambu / Botão": desabilitado sempre explica o porquê, perto do botão. */}
-        {started && check.reason ? (
+        {erro ? (
+          <AppText variant="fieldHelp" tone="error" style={styles.center} accessibilityLiveRegion="polite">
+            {erro}
+          </AppText>
+        ) : started && check.reason ? (
           <AppText variant="fieldHelp" tone="muted" style={styles.center} accessibilityLiveRegion="polite">
             {check.reason}
           </AppText>
         ) : null}
+        <AvisoDemora visivel={demorando} />
         <Button label="Criar conta" onPress={() => void submit()} disabled={!check.canSubmit} loading={sending} />
         <AppText variant="fieldHelp" tone="muted" style={styles.center}>
           Ao criar a conta, você aceita os Termos de uso e a Política de privacidade.
@@ -245,16 +285,18 @@ export function RecoverForm({
   initialEmail: string;
   onClose: () => void;
   onBack: () => void;
-  onSubmit: (email: string) => Promise<void>;
+  /** Devolve a mensagem de erro, ou null quando deu certo. */
+  onSubmit: (email: string) => Promise<string | null>;
 }) {
   const [email, setEmail] = useState(isEmail(initialEmail) ? initialEmail : "");
   const [sending, setSending] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const check = recoverForm(email);
 
   const submit = async () => {
     if (!check.canSubmit || sending) return;
     setSending(true);
-    await onSubmit(email.trim());
+    setErro(await onSubmit(email.trim()));
     setSending(false);
   };
 
@@ -268,7 +310,10 @@ export function RecoverForm({
         <TextField
           label="E-mail"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => {
+            setEmail(value);
+            setErro(null);
+          }}
           placeholder="seu@email.com"
           keyboardType="email-address"
           autoCapitalize="none"
@@ -278,6 +323,7 @@ export function RecoverForm({
           returnKeyType="send"
           autoFocus
           onSubmitEditing={() => void submit()}
+          error={erro}
         />
       </View>
       <Button label="Enviar link" onPress={() => void submit()} disabled={!check.canSubmit} loading={sending} />

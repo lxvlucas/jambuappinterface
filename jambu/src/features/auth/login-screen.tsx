@@ -1,8 +1,9 @@
-import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { FadeIn, useReducedMotion, type CSSStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSessao } from "@/data/auth/auth-provider";
+import { resultadoDoEnvio, type ResultadoEnvio } from "@/data/auth/mensagens";
 import { cssEaseOut } from "@/design/easing";
 import { useJambuTheme } from "@/design/theme";
 import { AppText } from "@/ui/app-text";
@@ -13,10 +14,19 @@ import { WelcomeDishes } from "./welcome-dishes";
 
 type Panel = "login" | "signup" | "recover" | "sent";
 
-// Sem integração com a API ainda (P0-8 do backlog, implementado pelo Lucas): os envios só esperam
-// um pouco, para o estado de carregamento aparecer, e seguem. Trocar por chamadas reais lá.
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-const enterApp = () => router.dismissTo("/");
+// Os envios vão para a Sessao (P0-8). Ao entrar, o guard da navegação (app/_layout) troca o login pelo app.
+const SESSAO_EXPIRADA = "Sua sessão expirou. Entre novamente.";
+// A API ainda não tem recuperação de senha (fase 6): melhor dizer do que fingir que o link foi enviado.
+const RECUPERACAO_EM_BREVE = "A recuperação de senha chega em breve.";
+
+async function enviar(acao: "entrar" | "cadastrar", fazer: () => Promise<void>): Promise<ResultadoEnvio> {
+  try {
+    await fazer();
+    return "ok";
+  } catch (erro) {
+    return resultadoDoEnvio(erro, acao);
+  }
+}
 
 // Figma "Login · 01" › Animações: a marca entra aos 200 ms (sobe 12) e as ações aos 280 ms
 // (sobem 8), depois dos pratos. Roda uma vez, ao abrir.
@@ -42,7 +52,10 @@ export function LoginScreen() {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const { sessao, motivo } = useSessao();
+  const expirou = motivo === "expirou";
+  // Sessão expirada: o login já abre, com o aviso.
+  const [panel, setPanel] = useState<Panel | null>(expirou ? "login" : null);
   // O sheet guarda o último painel enquanto desce, para não trocar de conteúdo no meio da saída.
   const [shown, setShown] = useState<Panel>("login");
   const [email, setEmail] = useState("");
@@ -91,26 +104,23 @@ export function LoginScreen() {
         <Animated.View key={shown} entering={reduced ? undefined : FadeIn.duration(200)}>
           {shown === "login" ? (
             <LoginForm
+              aviso={expirou ? SESSAO_EXPIRADA : null}
               onClose={close}
               onSignup={() => open("signup")}
               onForgot={(typed) => {
                 setEmail(typed);
                 open("recover");
               }}
-              onSubmit={async () => {
-                await wait(600);
-                enterApp();
-                return "ok";
-              }}
+              onSubmit={({ email: identificador, password }) =>
+                enviar("entrar", () => sessao.entrar(identificador, password))
+              }
             />
           ) : shown === "signup" ? (
             <SignupForm
               onClose={close}
-              onSubmit={async () => {
-                await wait(600);
-                enterApp();
-                return "ok";
-              }}
+              onSubmit={({ name, username, email: emailDigitado, password }) =>
+                enviar("cadastrar", () => sessao.cadastrar({ nome: name, username, email: emailDigitado, senha: password }))
+              }
             />
           ) : shown === "recover" ? (
             <RecoverForm
@@ -118,9 +128,8 @@ export function LoginScreen() {
               onClose={close}
               onBack={() => open("login")}
               onSubmit={async (typed) => {
-                await wait(600);
                 setEmail(typed);
-                open("sent");
+                return RECUPERACAO_EM_BREVE;
               }}
             />
           ) : (
