@@ -95,11 +95,11 @@ describe("validateReview", () => {
     expect(validateReview({ ...valid, review: "   " })).toBe("Escreva a crítica para compartilhar.");
   });
 
-  // Limites da API (MealRequest/DishRequest): até 10 fotos (uma por prato), nome até 150, crítica até 10.000.
+  // Limites da API (decisão 7 de 01/12): até 50 pratos (uma foto por prato), nome até 150, crítica até 10.000.
   it("segue os limites da API", () => {
-    const dishes = Array.from({ length: 11 }, (_, index) => ({ ...dish, id: index === 0 ? dish.id : `dish-${index}` }));
-    expect(validateReview({ ...valid, dishes })).toBe("Você pode avaliar até 10 pratos por publicação.");
-    expect(validateReview({ ...valid, dishes: dishes.slice(0, 10) })).toBeNull();
+    const dishes = Array.from({ length: 51 }, (_, index) => ({ ...dish, id: index === 0 ? dish.id : `dish-${index}` }));
+    expect(validateReview({ ...valid, dishes })).toBe("Você pode avaliar até 50 pratos por publicação.");
+    expect(validateReview({ ...valid, dishes: dishes.slice(0, 50) })).toBeNull();
     expect(validateReview({ ...valid, dishes: [{ ...dish, name: "a".repeat(151) }] })).not.toBeNull();
     expect(validateReview({ ...valid, review: "a".repeat(10_001) })).toBe(
       "Sua crítica pode ter até 10.000 caracteres.",

@@ -3,7 +3,8 @@ export type TextSelection = { start: number; end: number };
 export const safeExternalUrl = (value: string): string | null => {
   try {
     const url = new URL(value);
-    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+    // Decisão 8 (01/12): só https, como a API.
+    return url.protocol === "https:" ? url.href : null;
   } catch {
     return null;
   }
@@ -159,11 +160,14 @@ export function activeStyles(
   return { bold: covers("bold"), italic: covers("italic") };
 }
 
-const webAddress = /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+(?:[/?#]\S*)?$/i;
+const webAddress = /^https:\/\/[^\s/?#@]+\.[^\s/?#@]+(?:[/?#]\S*)?$/i;
+/** Tamanho máximo de link aceito pela API (MarcaReview.TAMANHO_MAXIMO_LINK). */
+export const maxLinkLength = 2048;
 
 /**
- * Endereço digitado no link → URL http(s) ou null. Aceita sem protocolo ("jambu.app" vira
- * https://jambu.app/). Valida aqui mesmo: o URL do React Native não recusa endereço nenhum.
+ * Endereço digitado no link → URL https ou null. Aceita sem protocolo ("jambu.app" vira
+ * https://jambu.app/). Só https, como a API (decisão 8 de 01/12): http é recusado, não convertido.
+ * Valida aqui mesmo: o URL do React Native não recusa endereço nenhum.
  */
 export function normalizeUrl(input: string): string | null {
   const trimmed = input.trim();
@@ -172,7 +176,16 @@ export function normalizeUrl(input: string): string | null {
   const url = hasScheme ? trimmed : `https://${trimmed}`;
   if (!webAddress.test(url)) return null;
   const afterScheme = url.slice(url.indexOf("://") + 3);
-  return /[/?#]/.test(afterScheme) ? url : `${url}/`;
+  const normalized = /[/?#]/.test(afterScheme) ? url : `${url}/`;
+  return normalized.length <= maxLinkLength ? normalized : null;
+}
+
+/** Motivo mostrado no campo de link quando o endereço é recusado (null = aceito). */
+export function linkError(input: string): string | null {
+  if (normalizeUrl(input)) return null;
+  return /^\s*http:\/\//i.test(input)
+    ? "Use um link que comece com https://."
+    : "Digite um endereço de site, como jambu.app.";
 }
 
 /** Texto visível de um link sem seleção: o endereço sem protocolo nem barra final. */

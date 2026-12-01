@@ -16,6 +16,7 @@ import {
   addLink,
   editReview,
   insertDish,
+  linkError,
   normalizeUrl,
   reviewSegments,
   toggleReviewStyle,
@@ -254,7 +255,7 @@ export function LinkSheet({ editor }: { editor: Editor["linkSheet"] }) {
       />
       {error ? (
         <AppText variant="reviewError" tone="error" accessibilityLiveRegion="polite">
-          Digite um endereço de site, como jambu.app.
+          {linkError(value)}
         </AppText>
       ) : (
         <AppText variant="reviewItemMeta" tone="muted">
