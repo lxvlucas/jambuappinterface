@@ -6,7 +6,7 @@ colors:
   verde-vivo: "#3BE058"
   amarelo: "#FFCE0F"
   branco: "#FFFFFF"
-  fundo-escuro: "#101110"
+  fundo-escuro: "#000000" # preto puro desde 30/11 (era #101110)
   superficie-clara: "#F2F5F2"
   superficie-escura: "#1C1F1C"
   elevada-escura: "#242624"

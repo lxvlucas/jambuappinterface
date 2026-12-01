@@ -141,3 +141,79 @@ export function reviewSegments(doc: ReviewDocument) {
       ),
     }));
 }
+
+// ── Editor da crítica (barra acima do teclado) ─────────────────────────────
+
+/** O que acende na barra: estilo cobrindo toda a seleção; com o cursor parado, o de digitação. */
+export function activeStyles(
+  doc: ReviewDocument,
+  selection: TextSelection,
+  typing: readonly ("bold" | "italic")[],
+): { bold: boolean; italic: boolean } {
+  if (selection.start === selection.end) {
+    return { bold: typing.includes("bold"), italic: typing.includes("italic") };
+  }
+  const marks = normalizeMarks(doc.text, doc.marks);
+  const covers = (type: "bold" | "italic") =>
+    marks.some((mark) => mark.type === type && mark.start <= selection.start && mark.end >= selection.end);
+  return { bold: covers("bold"), italic: covers("italic") };
+}
+
+const webAddress = /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+(?:[/?#]\S*)?$/i;
+
+/**
+ * Endereço digitado no link → URL http(s) ou null. Aceita sem protocolo ("jambu.app" vira
+ * https://jambu.app/). Valida aqui mesmo: o URL do React Native não recusa endereço nenhum.
+ */
+export function normalizeUrl(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+  const url = hasScheme ? trimmed : `https://${trimmed}`;
+  if (!webAddress.test(url)) return null;
+  const afterScheme = url.slice(url.indexOf("://") + 3);
+  return /[/?#]/.test(afterScheme) ? url : `${url}/`;
+}
+
+/** Texto visível de um link sem seleção: o endereço sem protocolo nem barra final. */
+const linkLabel = (url: string) => url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+
+/**
+ * Link na crítica. Com seleção, o trecho vira link (troca um link que já estivesse ali); sem
+ * seleção, entra o próprio endereço como texto do link. `cursor`: onde o cursor deve ficar.
+ */
+export function addLink(
+  doc: ReviewDocument,
+  selection: TextSelection,
+  url: string,
+): { doc: ReviewDocument; cursor: number } {
+  if (selection.start === selection.end) {
+    const label = linkLabel(url);
+    const end = selection.start + label.length;
+    return {
+      doc: replaceReviewRange(doc, selection, label, [{ type: "link", url, start: selection.start, end }]),
+      cursor: end,
+    };
+  }
+  const kept = doc.marks.filter(
+    (mark) => mark.type !== "link" || mark.end <= selection.start || mark.start >= selection.end,
+  );
+  return {
+    doc: { ...doc, marks: normalizeMarks(doc.text, [...kept, { type: "link", url, ...selection }]) },
+    cursor: selection.end,
+  };
+}
+
+/** Marca um prato: o nome dele entra no cursor (ou no lugar da seleção) como menção tocável. */
+export function insertDish(
+  doc: ReviewDocument,
+  selection: TextSelection,
+  dishId: string,
+  name: string,
+): { doc: ReviewDocument; cursor: number } {
+  const end = selection.start + name.length;
+  return {
+    doc: replaceReviewRange(doc, selection, name, [{ type: "dish", dishId, start: selection.start, end }]),
+    cursor: end,
+  };
+}

@@ -11,12 +11,19 @@ export interface Restaurant {
   category: string;
   location: string;
 }
+/** Tamanho original da foto, em pixels. Dá a proporção (3:4, 4:3, 16:9, 9:16, 1:1…) sem carregar a imagem. */
+export interface PhotoSize {
+  width: number;
+  height: number;
+}
 export interface Dish {
   id: string;
   name: string;
   imageUrl: string;
   price: number | null;
   rating: number;
+  /** Ausente quando não se sabe (fotos antigas das fixtures: a proporção vem do próprio asset). */
+  photo?: PhotoSize;
 }
 export interface Comment {
   id: string;
@@ -26,6 +33,18 @@ export interface Comment {
   text: string;
   timeAgo: string;
   parentId?: string | null;
+}
+/** Notificação crua, como a API vai mandar; o agrupamento de curtidas é regra do app (domain/notifications.ts). */
+export interface JambuNotification {
+  id: string;
+  kind: "like" | "comment" | "reply" | "follow";
+  actor: Person;
+  createdAt: string;
+  read: boolean;
+  /** Post curtido/comentado (like, comment, reply). */
+  mealId?: string;
+  /** Trecho do comentário (comment, reply). */
+  text?: string;
 }
 export type ReviewMark = { start: number; end: number } & (
   | { type: "bold" | "italic" }
@@ -60,6 +79,18 @@ export interface SavedCollection {
   owner: Person;
   description: string;
   mealIds: string[];
+  /** Restaurantes da lista (o Figma mostra listas com meals e restaurantes). */
+  restaurantIds: string[];
+  /** Foto escolhida para a capa; sem ela, a capa sai dos itens (domain/lists.ts). */
+  coverUrl?: string | null;
+}
+/** Lista nova, já com os itens escolhidos em "Escolher posts". */
+export interface NewCollection {
+  title: string;
+  description: string;
+  coverUrl: string | null;
+  mealIds: string[];
+  restaurantIds: string[];
 }
 export interface ReviewDraft {
   restaurantId: string;
@@ -79,6 +110,7 @@ export interface JambuSnapshot {
   followedIds: string[];
   savedRestaurantIds: string[];
   savedCollectionIds: string[];
+  notifications: JambuNotification[];
 }
 export interface JambuRepository {
   getSnapshot(): JambuSnapshot;
@@ -90,6 +122,12 @@ export interface JambuRepository {
   toggleFollow(id: string): Promise<void>;
   toggleRestaurant(id: string): Promise<void>;
   toggleCollection(id: string): Promise<void>;
+  /** Cria uma lista minha, vazia; devolve o id. */
+  createCollection(input: NewCollection): Promise<string>;
+  /** Adiciona no fim de uma lista minha; o que já está nela é ignorado. */
+  addToCollection(id: string, items: { mealIds: string[]; restaurantIds: string[] }): Promise<void>;
+  /** "Marcar como lidas" (Notificações). */
+  markNotificationsRead(): Promise<void>;
 }
 export const normalizeSearch = (text: string) =>
   text
@@ -99,37 +137,48 @@ export const normalizeSearch = (text: string) =>
     .trim();
 export const formatRating = (rating: number) =>
   rating.toFixed(1).replace(".", ",");
-export const averageRating = (meal: Meal) =>
-  meal.dishes.reduce((sum, dish) => sum + dish.rating, 0) / meal.dishes.length;
+/** Média da meal no medidor Overall: sempre 2 casas. A conta não arredonda, só a exibição. */
+export const formatMealRating = (average: number) =>
+  average.toFixed(2).replace(".", ",");
+/** Média das notas dos pratos (sem arredondar). Sem pratos, não há média: null. */
+export const averageRating = (meal: Meal): number | null =>
+  meal.dishes.length === 0
+    ? null
+    : meal.dishes.reduce((sum, dish) => sum + dish.rating, 0) / meal.dishes.length;
 export const starFractions = (rating: number) =>
   Array.from({ length: 5 }, (_, index) =>
     Math.max(0, Math.min(1, rating - index)),
   );
+// Limites da API (MealRequest / DishRequest): até 10 fotos por meal — uma por prato —,
+// nome do prato até 150 e crítica até 10.000 caracteres.
+export const maxDishes = 10;
+export const maxDishName = 150;
+export const maxReview = 10_000;
+
+/** Nota de prato válida: de meia a cinco estrelas, de meia em meia. */
+export const isDishRating = (rating: number) =>
+  Number.isFinite(rating) && rating >= 0.5 && rating <= 5 && Number.isInteger(rating * 2);
+
+/**
+ * Motivo para o rascunho ainda não poder ser publicado, ou null. A ordem é a da tela: primeiro o
+ * restaurante e os pratos, por último a crítica — o motivo aparece acima do botão desabilitado.
+ */
 export function validateReview(draft: ReviewDraft): string | null {
   if (!draft.restaurantId) return "Escolha o restaurante para continuar.";
-  if (!draft.dishes.length)
-    return "Adicione pelo menos um prato com foto e nota.";
-  if (draft.dishes.length > 20)
-    return "Você pode avaliar até 20 pratos por publicação.";
+  if (!draft.dishes.length) return "Adicione pelo menos um prato com foto e nota.";
+  if (draft.dishes.length > maxDishes)
+    return `Você pode avaliar até ${maxDishes} pratos por publicação.`;
   if (new Set(draft.dishes.map((dish) => dish.id)).size !== draft.dishes.length)
     return "Cada prato precisa de um identificador próprio.";
   if (
     draft.dishes.some(
-      (d) =>
-        !d.name.trim() ||
-        !d.imageUrl ||
-        !Number.isFinite(d.rating) ||
-        d.rating < 0.5 ||
-        d.rating > 5,
+      (d) => !d.name.trim() || d.name.trim().length > maxDishName || !d.imageUrl || !isDishRating(d.rating),
     )
   )
     return "Cada prato precisa de foto, nome e nota de meia a cinco estrelas.";
-  if (
-    draft.choiceDishId &&
-    !draft.dishes.some((d) => d.id === draft.choiceDishId)
-  )
+  if (draft.choiceDishId && !draft.dishes.some((d) => d.id === draft.choiceDishId))
     return "Escolha um dos pratos da publicação para o selo.";
-  if (draft.review.length > 5000)
-    return "Seu relato pode ter até 5.000 caracteres.";
+  if (!draft.review.trim()) return "Escreva a crítica para compartilhar.";
+  if (draft.review.length > maxReview) return "Sua crítica pode ter até 10.000 caracteres.";
   return null;
 }

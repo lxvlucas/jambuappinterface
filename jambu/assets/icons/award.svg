@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Award" clip-path="url(#clip0_0_58)">
+<g id="Icon">
+<path d="M12 15C15.866 15 19 11.866 19 8C19 4.13401 15.866 1 12 1C8.13401 1 5 4.13401 5 8C5 11.866 8.13401 15 12 15Z" fill="#33FF63"/>
+<path d="M8.21 13.89L7 23L12 20L17 23L15.79 13.88" fill="#33FF63"/>
+<path d="M8.21 13.89L7 23L12 20L17 23L15.79 13.88M19 8C19 11.866 15.866 15 12 15C8.13401 15 5 11.866 5 8C5 4.13401 8.13401 1 12 1C15.866 1 19 4.13401 19 8Z" stroke-width="2.58333" stroke-linecap="round" stroke-linejoin="round" stroke="#FFCE0F"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_58">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>

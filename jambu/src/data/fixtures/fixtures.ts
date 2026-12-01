@@ -52,6 +52,7 @@ export const collections: SavedCollection[] = [
     owner: people.find((p) => p.id === "usr-02")!,
     description: "Pratos para guardar para a próxima vontade.",
     mealIds: ["meal-002", "meal-013"],
+    restaurantIds: ["rest-smash"],
   },
   {
     id: "collection-sunday",
@@ -59,5 +60,23 @@ export const collections: SavedCollection[] = [
     owner: people.find((p) => p.id === "usr-04")!,
     description: "Massas, carnes e uma conversa longa à mesa.",
     mealIds: ["meal-004", "meal-011", "meal-014"],
+    restaurantIds: ["rest-mancini", "rest-napoli"],
+  },
+  // Listas do usuário atual (Figma "Eatlist · iOS · Listas").
+  {
+    id: "collection-visita",
+    title: "Pra levar visita",
+    owner: currentUser,
+    description: "",
+    mealIds: ["meal-001", "meal-003", "meal-008"],
+    restaurantIds: ["rest-varanda", "rest-botanica"],
+  },
+  {
+    id: "collection-voltar",
+    title: "Quero voltar",
+    owner: currentUser,
+    description: "",
+    mealIds: [],
+    restaurantIds: ["rest-pollos"],
   },
 ];
