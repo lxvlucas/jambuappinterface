@@ -1,0 +1,138 @@
+// Validação na fronteira (fase 3b): toda resposta da API passa por aqui antes de virar ViewModel.
+// Cada schema é amarrado ao tipo gerado de docs/openapi.json (`npm run api:tipos`) com `satisfies`:
+// se a API mudar o contrato e este arquivo não, o `tsc` acusa.
+// Ids e instantes ficam como string: a validação aqui é de formato do JSON, não de regra de negócio.
+import { z } from "zod";
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export const fotoSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  urlMiniatura: z.string(),
+  largura: z.number().int(),
+  altura: z.number().int(),
+}) satisfies z.ZodType<Schemas["FotoPublicaResponse"]>;
+
+export const autorSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  nome: z.string(),
+  avatar: fotoSchema.nullable(),
+}) satisfies z.ZodType<Schemas["AutorCard"]>;
+
+export const categoriaSchema = z.enum(["RESTAURANTE", "CAFE", "PADARIA", "BAR", "LANCHONETE", "SORVETERIA"]);
+
+export const restauranteCardSchema = z.object({
+  id: z.string(),
+  nome: z.string().nullable(),
+  bairro: z.string().nullable(),
+  categoria: categoriaSchema.nullable(),
+}) satisfies z.ZodType<Schemas["RestauranteCard"]>;
+
+export const dishSchema = z.object({
+  id: z.string(),
+  nome: z.string(),
+  nota: z.number(),
+  preco: z.number().nullable(),
+  foto: fotoSchema.nullable(),
+}) satisfies z.ZodType<Schemas["DishResponse"]>;
+
+// A API omite url/dishId quando não se aplicam (NON_NULL); type, start e end sempre vêm.
+export const marcaSchema = z.object({
+  type: z.enum(["bold", "italic", "link", "dish"]),
+  start: z.number().int(),
+  end: z.number().int(),
+  url: z.string().optional(),
+  dishId: z.string().optional(),
+}) satisfies z.ZodType<Schemas["MarcaReviewResponse"]>;
+
+export const mealSchema = z.object({
+  id: z.string(),
+  autor: autorSchema,
+  restaurante: restauranteCardSchema,
+  dishes: z.array(dishSchema),
+  notaOverall: z.number(),
+  review: z.string().nullable(),
+  reviewMarks: z.array(marcaSchema),
+  choiceDishId: z.string().nullable(),
+  modalidade: z.enum(["PRESENCIAL", "DELIVERY", "RETIRADA"]).nullable(),
+  dataRefeicao: z.string(),
+  publicadaEm: z.string(),
+  editadaEm: z.string().nullable(),
+  versao: z.number().int(),
+  curtidas: z.number().int(),
+  comentarios: z.number().int(),
+  curtidaPorMim: z.boolean(),
+  seguindoAutor: z.boolean(),
+}) satisfies z.ZodType<Schemas["MealResponse"]>;
+
+export const mealPageSchema = z.object({
+  itens: z.array(mealSchema),
+  proximoCursor: z.string().nullable(),
+}) satisfies z.ZodType<Schemas["PaginaCursorMealResponse"]>;
+
+export const perfilSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  nome: z.string(),
+  bio: z.string(),
+  seguidores: z.number().int(),
+  seguindo: z.number().int(),
+  quantidadeMeals: z.number().int(),
+  foto: fotoSchema.nullable(),
+}) satisfies z.ZodType<Schemas["PerfilResponse"]>;
+
+export const usuarioResumoSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  nome: z.string(),
+}) satisfies z.ZodType<Schemas["UsuarioResumoResponse"]>;
+
+export const comentarioSchema = z.object({
+  id: z.string(),
+  autor: usuarioResumoSchema,
+  texto: z.string(),
+  criadoEm: z.string(),
+}) satisfies z.ZodType<Schemas["ComentarioResponse"]>;
+
+export const comentarioPageSchema = z.object({
+  itens: z.array(comentarioSchema),
+  proximoCursor: z.string().nullable(),
+}) satisfies z.ZodType<Schemas["PaginaCursorComentarioResponse"]>;
+
+export const contaSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  email: z.string(),
+  nome: z.string(),
+  bio: z.string(),
+}) satisfies z.ZodType<Schemas["ContaResponse"]>;
+
+export const sessaoSchema = z.object({
+  token: z.string(),
+  expiraEm: z.string(),
+  refreshToken: z.string(),
+  sessaoId: z.string(),
+  expiraSessaoEm: z.string(),
+}) satisfies z.ZodType<Schemas["SessaoResponse"]>;
+
+/**
+ * Erro da API (RFC 7807, ApiExceptionHandler). Não está no OpenAPI: os campos são os do ProblemDetail do
+ * Spring mais `codigo` (o motivo estável) e, em erro de validação, `campos`.
+ */
+export const problemSchema = z.object({
+  type: z.string().optional(),
+  title: z.string().optional(),
+  status: z.number().int(),
+  detail: z.string().optional(),
+  instance: z.string().optional(),
+  codigo: z.string().optional(),
+  campos: z.array(z.object({ campo: z.string(), mensagem: z.string() })).optional(),
+});
+
+export type MealDto = z.infer<typeof mealSchema>;
+export type PerfilDto = z.infer<typeof perfilSchema>;
+export type ComentarioDto = z.infer<typeof comentarioSchema>;
+export type Problem = z.infer<typeof problemSchema>;
