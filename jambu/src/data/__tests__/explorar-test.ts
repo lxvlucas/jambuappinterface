@@ -94,6 +94,7 @@ describe("localização aproximada", () => {
       },
       ultimaPosicao: async () => null,
       posicaoAtual: async () => ({ latitude: -2.536035, longitude: -44.268786 }),
+      posicaoPrecisa: async () => ({ latitude: -2.536035, longitude: -44.268786 }),
       ...extra,
     };
     return falso;
