@@ -1,11 +1,10 @@
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
-import { pictures } from "@/data/fixtures/pictures";
 import { useJambuTheme } from "@/design/theme";
 import type { ListCover } from "@/domain/lists";
 import { Icon } from "@/ui/icon";
 
-const source = (url: string) => pictures[url] ?? { uri: url };
+const source = (url: string) => ({ uri: url });
 
 /** Capa da lista (Figma "Capa / mosaico"): uma foto inteira ou a grade 2 × 2 com 1 px entre as fotos. */
 export function ListCoverView({ cover, size, radius }: { cover: ListCover; size: number; radius: number }) {

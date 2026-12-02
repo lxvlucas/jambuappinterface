@@ -2,7 +2,6 @@ import { FlashList } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { pictures } from "@/data/fixtures/pictures";
 import { usePickerData, type PickerData, type RestaurantRow } from "@/data/eatlist-queries";
 import { useJambuTheme } from "@/design/theme";
 import { neighborhoodOf } from "@/domain/explore";
@@ -123,7 +122,7 @@ function RestaurantTile({ row, width, onPress, label }: { row: RestaurantRow; wi
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width }}>
       <View style={[styles.restaurantPhoto, { width, height: width, backgroundColor: colors.surface }]}>
         {row.coverUrl ? (
-          <Image source={pictures[row.coverUrl] ?? { uri: row.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
+          <Image source={{ uri: row.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
         ) : (
           <Icon name="map-pin" size={28} color={colors.muted} />
         )}

@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { DarkSurface } from "@/design/theme";
 import type { Dish } from "@/domain/jambu";
 import { formatRating } from "@/domain/jambu";
-import { pictures } from "@/data/fixtures/pictures";
 import { AppText } from "@/ui/app-text";
 import { ChoiceSeal, choiceLabel } from "@/ui/choice-seal";
 import { Stars } from "@/ui/stars";
@@ -45,7 +44,7 @@ function DishTile({ dish, tile, big, isChoice, onPress }: {
       style={[styles.tile, big && styles.tileBig, { width: tile.width, height: tile.height }]}
     >
       <Image
-        source={pictures[dish.imageUrl] ?? { uri: dish.imageUrl }}
+        source={{ uri: dish.imageUrl }}
         recyclingKey={dish.id}
         contentFit="cover"
         style={StyleSheet.absoluteFill}

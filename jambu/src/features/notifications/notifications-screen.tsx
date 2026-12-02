@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { pictures } from "@/data/fixtures/pictures";
 import { useToggleFollow } from "@/data/meal-queries";
 import { useMarkNotificationsRead, useNotifications, type NotificationItem } from "@/data/notification-queries";
 import { useJambuTheme } from "@/design/theme";
@@ -62,7 +61,7 @@ function NotificationRowView({ item }: { item: NotificationItem }) {
         />
       ) : cover ? (
         <Image
-          source={pictures[cover.imageUrl] ?? { uri: cover.imageUrl }}
+          source={{ uri: cover.imageUrl }}
           contentFit="cover"
           style={[styles.thumb, { backgroundColor: colors.surface }]}
           accessible={false}

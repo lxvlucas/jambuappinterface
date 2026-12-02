@@ -17,7 +17,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
-import { useAddComment, useMeal } from "@/data/meal-queries";
+import { respostasDisponiveis, useAddComment, useMeal } from "@/data/meal-queries";
 import { easeDrawer } from "@/design/easing";
 import { motion } from "@/design/motion";
 import { useJambuTheme } from "@/design/theme";
@@ -222,7 +222,7 @@ export function CommentsSheet({ mealId }: { mealId: string }) {
               <Animated.FlatList
                 data={threads}
                 keyExtractor={(thread) => thread.comment.id}
-                renderItem={({ item }) => <CommentThreadView thread={item} onReply={reply} />}
+                renderItem={({ item }) => <CommentThreadView thread={item} onReply={respostasDisponiveis ? reply : undefined} />}
                 ItemSeparatorComponent={Separator}
                 onScroll={onScroll}
                 scrollEventThrottle={16}

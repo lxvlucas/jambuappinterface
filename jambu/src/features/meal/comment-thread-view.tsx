@@ -32,13 +32,23 @@ function CommentRow({ comment, avatar, onReply }: { comment: Comment; avatar: nu
               Responder
             </AppText>
           </Pressable>
-        ) : null}
+        ) : (
+          // Sem respostas na API ainda: visível e desabilitado, com o motivo no texto e no leitor de tela.
+          <View accessible accessibilityRole="button" accessibilityLabel="Responder, chega em breve" accessibilityState={{ disabled: true }} style={styles.reply}>
+            <AppText variant="feedMeta" tone="muted" style={styles.replyOff}>
+              Responder · em breve
+            </AppText>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-/** Um comentário com as respostas embaixo (recuadas). "Responder" abre o campo com a faixa de resposta. */
+/**
+ * Um comentário com as respostas embaixo (recuadas). Com `onReply`, "Responder" abre o campo com a faixa de resposta;
+ * sem ele (a API ainda não tem respostas), fica visível e desabilitado.
+ */
 export function CommentThreadView({ thread, onReply }: { thread: CommentThread; onReply?: ReplyHandler }) {
   return (
     <View style={styles.thread}>
@@ -62,5 +72,6 @@ const styles = StyleSheet.create({
   name: { flexShrink: 0, maxWidth: "50%" },
   meta: { flexShrink: 1 },
   reply: { alignSelf: "flex-start" },
+  replyOff: { opacity: 0.6 },
   replies: { marginLeft: 42, gap: 12 },
 });

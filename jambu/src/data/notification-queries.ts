@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type { Meal } from "@/domain/jambu";
-import { notificationSections, shortTimeAgo, type NotificationRow } from "@/domain/notifications";
-import { repository } from "./repository";
+import type { NotificationRow } from "@/domain/notifications";
 
 export const notificationKeys = { all: ["notifications"] as const };
 
@@ -12,26 +11,16 @@ export type NotificationsPage = {
   unread: boolean;
 };
 
-async function loadNotifications(): Promise<NotificationsPage> {
-  const state = repository.getSnapshot();
-  const now = Date.now();
-  const sections = notificationSections(state.notifications, now);
-  return {
-    unread: state.notifications.some((item) => !item.read),
-    sections: sections.map((section) => ({
-      title: section.title,
-      items: section.rows.map((row) => ({
-        ...row,
-        meal: row.mealId ? (state.meals.find((meal) => meal.id === row.mealId) ?? null) : null,
-        following: state.followedIds.includes(row.actor.id),
-        time: shortTimeAgo(row.createdAt, now),
-      })),
-    })),
-  };
+/**
+ * A API ainda não tem notificações (decisão A de 02/12): estado vazio honesto, sem notificação de exemplo no APK.
+ * Quando a rota existir, só esta função muda (a tela e o agrupamento em domain/notifications.ts continuam).
+ */
+export async function carregarNotificacoes(): Promise<NotificationsPage> {
+  return { sections: [], unread: false };
 }
 
 export function useNotifications() {
-  return useQuery({ queryKey: notificationKeys.all, queryFn: loadNotifications });
+  return useQuery({ queryKey: notificationKeys.all, queryFn: carregarNotificacoes });
 }
 
 /** Ponto verde no sino do feed e no Início da navbar. */
@@ -39,10 +28,7 @@ export function useHasUnreadNotifications() {
   return useNotifications().data?.unread ?? false;
 }
 
+/** Sem notificações na API ainda: marcar como lidas não tem o que mandar. */
 export function useMarkNotificationsRead() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: () => repository.markNotificationsRead(),
-    onSettled: () => client.invalidateQueries({ queryKey: notificationKeys.all }),
-  });
+  return useMutation({ mutationFn: async () => {} });
 }

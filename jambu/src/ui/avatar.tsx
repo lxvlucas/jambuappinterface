@@ -2,7 +2,6 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useJambuTheme } from "@/design/theme";
-import { pictures } from "@/data/fixtures/pictures";
 import { Icon } from "./icon";
 
 type Props = { uri: string | null; size: number };
@@ -21,7 +20,7 @@ export function Avatar({ uri, size }: Props) {
     >
       {showPhoto ? (
         <Image
-          source={pictures[uri] ?? { uri }}
+          source={{ uri }}
           contentFit="cover"
           recyclingKey={uri}
           style={StyleSheet.absoluteFill}

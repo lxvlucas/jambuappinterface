@@ -1,7 +1,6 @@
 import { Image } from "expo-image";
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { pictures } from "@/data/fixtures/pictures";
 import { DarkSurface, useJambuTheme } from "@/design/theme";
 import { averageRating, formatMealRating, type Meal } from "@/domain/jambu";
 import { mealCover } from "@/domain/meals";
@@ -48,7 +47,7 @@ export const MealTile = memo(function MealTile({ meal, width, caption, onPress, 
     >
       {cover ? (
         <Image
-          source={pictures[cover.imageUrl] ?? { uri: cover.imageUrl }}
+          source={{ uri: cover.imageUrl }}
           recyclingKey={cover.id}
           contentFit="cover"
           style={StyleSheet.absoluteFill}

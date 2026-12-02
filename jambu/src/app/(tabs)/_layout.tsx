@@ -3,10 +3,17 @@ import { Platform, StyleSheet } from "react-native";
 import { NativeTabBar } from "@/ui/native-tab-bar";
 import { NavBar } from "@/ui/nav-bar";
 import { ToastHost } from "@/ui/toast";
+import type { ErrorBoundaryProps } from "expo-router";
+import { RouteError } from "@/features/route-error/route-error";
 
 // A navbar real fica fora do TabList (padrão "TabList escondido" da doc do expo-router/ui):
 // assim ela pode ter o botão Avaliar, que abre um modal e não é uma aba.
 // iOS: barra de abas nativa (NativeTabs, Liquid Glass no iOS 26). Android e web: navbar própria.
+/** Erro em qualquer tela sem boundary próprio: tela de erro com "Tentar de novo" (Expo Router). */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <RouteError retry={retry} />;
+}
+
 export default function TabsLayout() {
   if (Platform.OS === "ios") return <NativeTabBar />;
   return (

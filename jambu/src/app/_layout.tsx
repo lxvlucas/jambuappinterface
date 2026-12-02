@@ -12,6 +12,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SessaoProvider, useSessao } from "@/data/auth/auth-provider";
 import { QueryProvider } from "@/data/query-provider";
 import { JambuThemeProvider, useJambuTheme } from "@/design/theme";
+import type { ErrorBoundaryProps } from "expo-router";
+import { RouteError } from "@/features/route-error/route-error";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -113,6 +115,11 @@ function AndroidStack({ entrou }: { entrou: boolean }) {
       </JsStack.Protected>
     </JsStack>
   );
+}
+
+/** Erro em qualquer tela sem boundary próprio: tela de erro com "Tentar de novo" (Expo Router). */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <RouteError retry={retry} />;
 }
 
 export default function RootLayout() {
