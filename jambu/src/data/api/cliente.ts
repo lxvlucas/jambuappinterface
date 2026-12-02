@@ -13,6 +13,8 @@ import { ErroApi, ErroRede, requisicao, type Opcoes } from "./http";
 export const ESPERAS_LEITURA_MS = [2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000] as const;
 
 export type Escrita = Pick<Opcoes, "corpo" | "headers"> & { metodo: "POST" | "PUT" | "DELETE" };
+/** Arquivo local do aparelho (ex.: a foto recortada em file:///…). */
+export type ArquivoLocal = { uri: string; nome: string; tipo: string };
 
 type Config = {
   apiUrl: string;
@@ -76,6 +78,12 @@ export function criarCliente({ apiUrl, fetch, sessao, esperar = (ms) => new Prom
           await esperar(espera);
         }
       }
+    },
+    /** Upload multipart (campo `arquivo`), uma tentativa. No React Native o FormData aceita { uri, name, type }. */
+    async enviarArquivo<T>(caminho: string, arquivo: ArquivoLocal, schema: z.ZodType<T>): Promise<T> {
+      const form = new FormData();
+      form.append("arquivo", { uri: arquivo.uri, name: arquivo.nome, type: arquivo.tipo } as unknown as Blob);
+      return validar(await autenticada(caminho, { metodo: "POST", corpo: form }), schema);
     },
     /** POST/PUT/DELETE, uma tentativa. Com schema, valida o corpo; sem schema, resolve sem valor (ex.: 204). */
     async escrever<T = undefined>(caminho: string, opcoes: Escrita, schema?: z.ZodType<T>): Promise<T> {

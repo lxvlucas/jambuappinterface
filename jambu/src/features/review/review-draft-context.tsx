@@ -1,4 +1,5 @@
 import { createContext, useContext, useReducer, type Dispatch, type ReactNode } from "react";
+import { PublicadorProvider } from "@/data/publicador-provider";
 import type { ReviewDraft } from "@/domain/jambu";
 import { draftReducer, emptyDraft, type DraftAction } from "./draft";
 
@@ -13,7 +14,11 @@ const ReviewDraftContext = createContext<ReviewDraftValue | null>(null);
  */
 export function ReviewDraftProvider({ children }: { children: ReactNode }) {
   const [draft, dispatch] = useReducer(draftReducer, emptyDraft);
-  return <ReviewDraftContext.Provider value={{ draft, dispatch }}>{children}</ReviewDraftContext.Provider>;
+  return (
+    <ReviewDraftContext.Provider value={{ draft, dispatch }}>
+      <PublicadorProvider>{children}</PublicadorProvider>
+    </ReviewDraftContext.Provider>
+  );
 }
 
 export function useReviewDraft(): ReviewDraftValue {

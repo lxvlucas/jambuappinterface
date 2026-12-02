@@ -3,7 +3,7 @@
 import type { Comment, Dish, Meal, Person, Restaurant, ReviewDraft, ReviewMark } from "@/domain/jambu";
 import { timeAgo } from "@/features/feed/time-ago";
 import type { components } from "./schema";
-import type { ComentarioDto, MealDto, PerfilDto, RestauranteDto } from "./schemas";
+import type { ComentarioDto, MealDto, PerfilDto, RestauranteDto, RestauranteResumoDto } from "./schemas";
 
 type Schemas = components["schemas"];
 export type MealRequest = Schemas["MealRequest"];
@@ -65,8 +65,8 @@ function restaurantFromApi(restaurante: MealDto["restaurante"]): Restaurant {
   };
 }
 
-/** Página do restaurante → Restaurant das telas. O local é o bairro; sem bairro, o endereço. */
-export function restaurantFromResponse(dto: RestauranteDto): Restaurant {
+/** Restaurante (página ou resultado da busca) → Restaurant das telas. O local é o bairro; sem bairro, o endereço. */
+export function restaurantFromResponse(dto: RestauranteDto | RestauranteResumoDto): Restaurant {
   return {
     id: dto.id,
     name: dto.nome ?? "",

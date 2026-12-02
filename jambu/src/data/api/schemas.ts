@@ -86,6 +86,45 @@ export const perfilSchema = z.object({
   seguidoPorMim: z.boolean(),
 }) satisfies z.ZodType<Schemas["PerfilResponse"]>;
 
+export const restauranteResumoSchema = z.object({
+  id: z.string(),
+  nome: z.string().nullable(),
+  bairro: z.string().nullable(),
+  endereco: z.string().nullable(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  categoria: categoriaSchema.nullable(),
+  origem: z.enum(["LEGADO", "GOOGLE_PLACES", "USUARIO", "OVERTURE"]),
+  situacao: z.enum(["ATIVO", "PROVISORIO", "REJEITADO"]),
+  googlePlaceId: z.string().nullable(),
+  overtureId: z.string().nullable(),
+  atribuicaoCatalogo: z.string().nullable(),
+  versao: z.number().int(),
+}) satisfies z.ZodType<Schemas["RestauranteResumo"]>;
+
+export const sugestoesSchema = z.object({
+  locais: z.array(restauranteResumoSchema),
+  itens: z.array(z.object({ descricao: z.string(), googlePlaceId: z.string() })),
+  estadoExterno: z.string(),
+  podeVerMais: z.boolean(),
+  podeAdicionar: z.boolean(),
+  tokenSessao: z.string().nullable(),
+  atribuicaoGoogleMaps: z.string().nullable(),
+}) satisfies z.ZodType<Schemas["SugestoesRestaurantesResponse"]>;
+
+export const fotoEnviadaSchema = z.object({
+  id: z.string(),
+  status: z.enum(["PENDENTE", "EM_ANALISE", "APROVADA", "REJEITADA", "EM_REVISAO", "REMOVIDA"]),
+  atual: z.boolean(),
+  largura: z.number().int(),
+  altura: z.number().int(),
+  mensagem: z.string().nullable(),
+  url: z.string().nullable(),
+  urlMiniatura: z.string().nullable(),
+  criadaEm: z.string(),
+  atualizadaEm: z.string(),
+}) satisfies z.ZodType<Schemas["FotoResponse"]>;
+
 export const restauranteSchema = z.object({
   id: z.string(),
   googlePlaceId: z.string().nullable(),
@@ -162,5 +201,6 @@ export const problemSchema = z.object({
 export type MealDto = z.infer<typeof mealSchema>;
 export type PerfilDto = z.infer<typeof perfilSchema>;
 export type RestauranteDto = z.infer<typeof restauranteSchema>;
+export type RestauranteResumoDto = z.infer<typeof restauranteResumoSchema>;
 export type ComentarioDto = z.infer<typeof comentarioSchema>;
 export type Problem = z.infer<typeof problemSchema>;
