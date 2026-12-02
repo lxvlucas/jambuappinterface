@@ -5,7 +5,7 @@ import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View, type TextIn
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useToggleLike, useToggleSave } from "@/data/feed-queries";
-import { useAddComment, useMeal, useToggleFollow, type MealDetail } from "@/data/meal-queries";
+import { respostasDisponiveis, useAddComment, useMeal, useToggleFollow, type MealDetail } from "@/data/meal-queries";
 import { useJambuTheme } from "@/design/theme";
 import { commentThreads } from "@/domain/comment-threads";
 import { averageRating, type Comment } from "@/domain/jambu";
@@ -216,7 +216,7 @@ export function MealScreen({ id, backLabel }: Props) {
         data={commentThreads(detail.meal.comments)}
         keyExtractor={(thread) => thread.comment.id}
         renderItem={({ item }) => (
-          <CommentThreadView thread={item} onReply={reply} />
+          <CommentThreadView thread={item} onReply={respostasDisponiveis ? reply : undefined} />
         )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={

@@ -14,7 +14,6 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { pictures } from "@/data/fixtures/pictures";
 import type { Dish } from "@/domain/jambu";
 import { photoBounds } from "./photo-geometry";
 import { rubberBand, settlePage, shouldDismiss } from "./viewer-gestures";
@@ -56,7 +55,7 @@ function GalleryPage({ dish, page, index, scale, x, y, width, sizes }: {
   return (
     <Animated.View style={[{ width }, styles.page, style]}>
       <Image
-        source={pictures[dish.imageUrl] ?? { uri: dish.imageUrl }}
+        source={{ uri: dish.imageUrl }}
         contentFit="contain"
         accessibilityLabel={`Foto de ${dish.name}. Toque duas vezes ou use dois dedos para ampliar.`}
         onLoad={(event) =>

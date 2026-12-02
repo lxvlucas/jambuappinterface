@@ -18,6 +18,9 @@ export function useMeal(id: string) {
   });
 }
 
+/** A API ainda não tem respostas a comentários (decisão A de 02/12): "Responder" fica visível e desabilitado. */
+export const respostasDisponiveis = false;
+
 type NewComment = { mealId: string; text: string; parentId?: string };
 
 /**

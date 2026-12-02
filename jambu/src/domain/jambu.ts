@@ -22,7 +22,7 @@ export interface Dish {
   imageUrl: string;
   price: number | null;
   rating: number;
-  /** Ausente quando não se sabe (fotos antigas das fixtures: a proporção vem do próprio asset). */
+  /** Ausente quando não se sabe (sem o tamanho, a foto aparece em 3:4). */
   photo?: PhotoSize;
 }
 export interface Comment {
@@ -98,36 +98,6 @@ export interface ReviewDraft {
   review: string;
   reviewMarks?: ReviewMark[];
   choiceDishId: string | null;
-}
-export interface JambuSnapshot {
-  currentUser: Person;
-  people: Person[];
-  restaurants: Restaurant[];
-  collections: SavedCollection[];
-  meals: Meal[];
-  likedIds: string[];
-  savedMealIds: string[];
-  followedIds: string[];
-  savedRestaurantIds: string[];
-  savedCollectionIds: string[];
-  notifications: JambuNotification[];
-}
-export interface JambuRepository {
-  getSnapshot(): JambuSnapshot;
-  subscribe(listener: () => void): () => void;
-  publish(draft: ReviewDraft): Promise<string>;
-  addComment(mealId: string, text: string, parentId?: string): Promise<void>;
-  toggleLike(id: string): Promise<void>;
-  toggleMeal(id: string): Promise<void>;
-  toggleFollow(id: string): Promise<void>;
-  toggleRestaurant(id: string): Promise<void>;
-  toggleCollection(id: string): Promise<void>;
-  /** Cria uma lista minha, vazia; devolve o id. */
-  createCollection(input: NewCollection): Promise<string>;
-  /** Adiciona no fim de uma lista minha; o que já está nela é ignorado. */
-  addToCollection(id: string, items: { mealIds: string[]; restaurantIds: string[] }): Promise<void>;
-  /** "Marcar como lidas" (Notificações). */
-  markNotificationsRead(): Promise<void>;
 }
 export const normalizeSearch = (text: string) =>
   text

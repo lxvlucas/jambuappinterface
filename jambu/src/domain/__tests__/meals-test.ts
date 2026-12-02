@@ -1,4 +1,4 @@
-import { formatCount, mealCover, postsLabel, restaurantSummary, sortMeals } from "@/domain/meals";
+import { formatCount, mealCover, postsLabel } from "@/domain/meals";
 import type { Dish, Meal } from "@/domain/jambu";
 
 const dish = (id: string, rating: number): Dish => ({ id, name: id, imageUrl: `file:///${id}.jpg`, price: null, rating });
@@ -33,43 +33,6 @@ describe("mealCover · capa da meal no perfil e no restaurante", () => {
 
   it("meal sem pratos: sem capa", () => {
     expect(mealCover(meal("m", { dishes: [] }))).toBeNull();
-  });
-});
-
-describe("sortMeals · filtros do restaurante", () => {
-  const meals = [
-    meal("velha", { createdAt: "2026-10-01T12:00:00Z", stats: { likesCount: 50, commentsCount: 0, savesCount: 0, sharesCount: 0 } }),
-    meal("nova", { createdAt: "2026-11-05T12:00:00Z", stats: { likesCount: 10, commentsCount: 0, savesCount: 0, sharesCount: 0 } }),
-    meal("meio", { createdAt: "2026-10-20T12:00:00Z", stats: { likesCount: 50, commentsCount: 0, savesCount: 0, sharesCount: 0 } }),
-  ];
-  const ids = (list: readonly Meal[]) => list.map((item) => item.id);
-
-  it("mais recentes primeiro", () => {
-    expect(ids(sortMeals(meals, "recent"))).toEqual(["nova", "meio", "velha"]);
-  });
-
-  it("mais antigas primeiro", () => {
-    expect(ids(sortMeals(meals, "oldest"))).toEqual(["velha", "meio", "nova"]);
-  });
-
-  it("mais curtidas primeiro; empate fica com a mais recente", () => {
-    expect(ids(sortMeals(meals, "liked"))).toEqual(["meio", "velha", "nova"]);
-  });
-
-  it("não altera a lista original", () => {
-    sortMeals(meals, "recent");
-    expect(ids(meals)).toEqual(["velha", "nova", "meio"]);
-  });
-});
-
-describe("restaurantSummary · cabeçalho do restaurante", () => {
-  it("avaliações, pratos avaliados e a média de todos os pratos", () => {
-    const meals = [meal("a", { dishes: [dish("1", 4), dish("2", 5)] }), meal("b", { dishes: [dish("3", 3)] })];
-    expect(restaurantSummary(meals)).toEqual({ reviews: 2, dishes: 3, average: 4 });
-  });
-
-  it("sem avaliações: zero e sem média", () => {
-    expect(restaurantSummary([])).toEqual({ reviews: 0, dishes: 0, average: null });
   });
 });
 

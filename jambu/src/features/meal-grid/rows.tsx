@@ -1,7 +1,6 @@
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { RestaurantRow } from "@/data/eatlist-queries";
-import { pictures } from "@/data/fixtures/pictures";
 import { useJambuTheme } from "@/design/theme";
 import { formatMealRating, type Person } from "@/domain/jambu";
 import { neighborhoodOf } from "@/domain/explore";
@@ -28,7 +27,7 @@ export function RestaurantListRow({ row }: { row: RestaurantRow }) {
     >
       <View style={[styles.thumb, { backgroundColor: colors.surface }]}>
         {row.coverUrl ? (
-          <Image source={pictures[row.coverUrl] ?? { uri: row.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
+          <Image source={{ uri: row.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
         ) : (
           <Icon name="map-pin" size={20} color={colors.muted} />
         )}
