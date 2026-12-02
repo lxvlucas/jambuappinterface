@@ -70,6 +70,18 @@ describe("Sessao · canal nativo", () => {
     expect(armazem.dados.has(CHAVE_OPERACAO)).toBe(false);
   });
 
+  it("access recusado pela API (401) é descartado e o próximo pedido renova", async () => {
+    const { api, sessao } = montar();
+    api.responder("POST /api/auth/login", { status: 200, corpo: sessaoApi(1, EXPIRA) });
+    api.responder("POST /api/auth/refresh", { status: 200, corpo: sessaoApi(2, "2026-12-01T12:35:00Z") });
+    await sessao.entrar("ana", "x");
+    sessao.descartarAcesso("OUTRO-TOKEN");
+    await expect(sessao.tokenDeAcesso()).resolves.toBe("ACESSO-1");
+    sessao.descartarAcesso("ACESSO-1");
+    await expect(sessao.tokenDeAcesso()).resolves.toBe("ACESSO-2");
+    expect(refreshes(api)).toHaveLength(1);
+  });
+
   it("várias telas pedindo o token ao mesmo tempo geram uma renovação só", async () => {
     const { api, sessao, avancar } = montar();
     api.responder("POST /api/auth/login", { status: 200, corpo: sessaoApi(1, EXPIRA) });

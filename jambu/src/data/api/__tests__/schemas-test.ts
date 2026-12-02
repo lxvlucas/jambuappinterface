@@ -17,6 +17,7 @@ const card = {
   curtidas: 0,
   comentarios: 0,
   curtidaPorMim: false,
+  salvaPorMim: false,
   seguindoAutor: false,
 };
 

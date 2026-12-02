@@ -1,0 +1,121 @@
+// Curtir, salvar, seguir e comentar com a API (fase 5a). Sem React: recebe o QueryClient e o cliente, para os testes
+// rodarem sem tela.
+// - Otimista: muda na hora em todo lugar onde o post aparece (feed e post) e volta ao estado anterior se der erro.
+// - Em fila por alvo: tocar duas vezes rápido manda PUT e depois DELETE, nessa ordem; o estado final é o último toque.
+// - Ao terminar, recarrega o que mostra contagens (feed, post, perfil, restaurante, Eatlist, Explorar).
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { ClienteApi } from "./api/cliente";
+import { comentarioSchema } from "./api/schemas";
+import { feedKeys, mealKeys, type MealDetail, type MealView, type PaginaFeed } from "./api/remoto";
+
+type Mudanca = (view: MealView) => MealView;
+
+/** Aplica a mudança em todo post em cache (todas as abas do feed e as telas de post). */
+function mudarPosts(client: QueryClient, mudanca: Mudanca) {
+  client.setQueriesData<InfiniteData<PaginaFeed>>({ queryKey: feedKeys.all }, (dados) =>
+    dados ? { ...dados, pages: dados.pages.map((p) => ({ ...p, itens: p.itens.map(mudanca) })) } : dados,
+  );
+  client.setQueriesData<MealDetail | null>({ queryKey: mealKeys.all }, (dados) => (dados ? { ...dados, ...mudanca(dados) } : dados));
+}
+
+/** Estado atual de um post no cache (o mais recente que aparecer). */
+function acharPost(client: QueryClient, mealId: string): MealView | undefined {
+  const detalhe = client.getQueryData<MealDetail | null>(mealKeys.detail(mealId));
+  if (detalhe) return detalhe;
+  for (const [, dados] of client.getQueriesData<InfiniteData<PaginaFeed>>({ queryKey: feedKeys.all })) {
+    const achado = dados?.pages.flatMap((p) => p.itens).find((v) => v.meal.id === mealId);
+    if (achado) return achado;
+  }
+  return undefined;
+}
+
+function seguindoNoCache(client: QueryClient, userId: string): boolean {
+  for (const [, dados] of client.getQueriesData<InfiniteData<PaginaFeed>>({ queryKey: feedKeys.all })) {
+    const achado = dados?.pages.flatMap((p) => p.itens).find((v) => v.meal.user.id === userId);
+    if (achado) return achado.following;
+  }
+  for (const [, dados] of client.getQueriesData<MealDetail | null>({ queryKey: mealKeys.all })) {
+    if (dados?.meal.user.id === userId) return dados.following;
+  }
+  return false;
+}
+
+const curtida = (mealId: string, liked: boolean): Mudanca => (v) =>
+  v.meal.id !== mealId || v.liked === liked
+    ? v
+    : { ...v, liked, meal: { ...v.meal, stats: { ...v.meal.stats, likesCount: Math.max(0, v.meal.stats.likesCount + (liked ? 1 : -1)) } } };
+const salvo = (mealId: string, saved: boolean): Mudanca => (v) => (v.meal.id !== mealId ? v : { ...v, saved });
+const seguindo = (userId: string, following: boolean): Mudanca => (v) => (v.meal.user.id !== userId ? v : { ...v, following });
+
+export function criarAcoesDoPost(client: QueryClient, cliente: ClienteApi) {
+  // Uma fila por alvo (curtida de um post, seguimento de uma pessoa) e quantas ações ainda faltam nela.
+  const filas = new Map<string, Promise<void>>();
+  const faltam = new Map<string, number>();
+  const recarregar = () =>
+    Promise.all(
+      [feedKeys.all, mealKeys.all, ["profile"], ["restaurant"], ["eatlist"], ["explore"]].map((queryKey) =>
+        client.invalidateQueries({ queryKey }),
+      ),
+    );
+
+  /** Liga/desliga com PUT/DELETE; muda na hora e volta se a API recusar. Recarrega quando a fila do alvo esvazia. */
+  function alternar(chave: string, rota: string, ligar: boolean, mudar: (valor: boolean) => Mudanca) {
+    mudarPosts(client, mudar(ligar));
+    faltam.set(chave, (faltam.get(chave) ?? 0) + 1);
+    const tarefa = async () => {
+      try {
+        await cliente.escrever(rota, { metodo: ligar ? "PUT" : "DELETE" });
+      } catch {
+        mudarPosts(client, mudar(!ligar));
+      }
+      const restantes = (faltam.get(chave) ?? 1) - 1;
+      if (restantes > 0) {
+        faltam.set(chave, restantes);
+        return;
+      }
+      faltam.delete(chave);
+      filas.delete(chave);
+      await recarregar();
+    };
+    const atual = (filas.get(chave) ?? Promise.resolve()).then(tarefa);
+    filas.set(chave, atual);
+  }
+
+  return {
+    curtir(mealId: string) {
+      const ligar = !(acharPost(client, mealId)?.liked ?? false);
+      alternar(`curtida:${mealId}`, `/api/meals/${encodeURIComponent(mealId)}/curtida`, ligar, (v) => curtida(mealId, v));
+    },
+    salvar(mealId: string) {
+      const ligar = !(acharPost(client, mealId)?.saved ?? false);
+      alternar(`salvo:${mealId}`, `/api/meals/${encodeURIComponent(mealId)}/salvo`, ligar, (v) => salvo(mealId, v));
+    },
+    seguir(userId: string) {
+      const ligar = !seguindoNoCache(client, userId);
+      alternar(`seguimento:${userId}`, `/api/usuarios/${encodeURIComponent(userId)}/seguimento`, ligar, (v) => seguindo(userId, v));
+    },
+  };
+}
+
+export type AcoesDoPost = ReturnType<typeof criarAcoesDoPost>;
+
+/**
+ * Publica comentário com Idempotency-Key: a mesma (post + texto) é reaproveitada até dar certo, então tocar em
+ * enviar de novo depois de uma falha não duplica. Respostas a comentário ainda não existem na API.
+ */
+export function criarComentador(cliente: ClienteApi, novaChave: () => string) {
+  const pendentes = new Map<string, string>();
+  return async function comentar(mealId: string, texto: string, parentId?: string) {
+    if (parentId) throw new Error("Respostas a comentários chegam em breve.");
+    const alvo = `${mealId}\n${texto}`;
+    const chave = pendentes.get(alvo) ?? novaChave();
+    pendentes.set(alvo, chave);
+    const comentario = await cliente.escrever(
+      `/api/meals/${encodeURIComponent(mealId)}/comentarios`,
+      { metodo: "POST", corpo: { texto }, headers: { "Idempotency-Key": chave } },
+      comentarioSchema,
+    );
+    pendentes.delete(alvo);
+    return comentario;
+  };
+}

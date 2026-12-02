@@ -1,9 +1,9 @@
 // DTO da API → ViewModel das telas (fase 3b). As telas não mudam: continuam lendo Meal, Person,
 // Restaurant e Dish de src/domain/jambu.ts. Funções puras: a URL da API e o "agora" vêm de fora.
-import type { Dish, Meal, Person, Restaurant, ReviewDraft, ReviewMark } from "@/domain/jambu";
+import type { Comment, Dish, Meal, Person, Restaurant, ReviewDraft, ReviewMark } from "@/domain/jambu";
 import { timeAgo } from "@/features/feed/time-ago";
 import type { components } from "./schema";
-import type { MealDto, PerfilDto } from "./schemas";
+import type { ComentarioDto, MealDto, PerfilDto } from "./schemas";
 
 type Schemas = components["schemas"];
 export type MealRequest = Schemas["MealRequest"];
@@ -83,11 +83,24 @@ export function mealFromApi(dto: MealDto, { apiUrl, now = Date.now() }: MapperCo
     review: dto.review ?? "",
     reviewMarks: marksFromApi(dto.reviewMarks),
     choiceDishId: dto.choiceDishId,
-    // Salvos e compartilhamentos ainda não existem na API (fase 6).
+    // A API não conta quem salvou nem compartilhamentos: o card mostra só o que é de quem lê (`savedByMe`).
     stats: { likesCount: dto.curtidas, commentsCount: dto.comentarios, savesCount: 0, sharesCount: 0 },
     comments: [],
   };
-  return { meal, likedByMe: dto.curtidaPorMim, followingAuthor: dto.seguindoAutor };
+  return { meal, likedByMe: dto.curtidaPorMim, savedByMe: dto.salvaPorMim, followingAuthor: dto.seguindoAutor };
+}
+
+/** Comentário da API → Comment das telas. A API não manda foto de quem comenta: avatar vazio, como a tela já trata. */
+export function commentFromApi(dto: ComentarioDto, now: number = Date.now()): Comment {
+  return {
+    id: dto.id,
+    name: dto.autor.nome,
+    username: dto.autor.username,
+    avatarUrl: "",
+    text: dto.texto,
+    timeAgo: timeAgo(dto.criadoEm, now),
+    parentId: null,
+  };
 }
 
 /** Perfil público → Person (nome, bio e foto aprovada). */

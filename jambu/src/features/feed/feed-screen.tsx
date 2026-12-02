@@ -146,6 +146,10 @@ export function FeedScreen() {
             />
           )}
           ItemSeparatorComponent={Separator}
+          onEndReached={() => {
+            if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
+          }}
+          onEndReachedThreshold={0.5}
           ListEmptyComponent={<StateMessage {...emptyCopy[tab]} />}
           refreshControl={refresh}
           onScroll={onScroll}

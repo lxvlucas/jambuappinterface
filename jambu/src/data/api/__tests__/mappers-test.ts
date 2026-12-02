@@ -43,6 +43,7 @@ const card: MealResponse = {
   curtidas: 7,
   comentarios: 2,
   curtidaPorMim: true,
+  salvaPorMim: true,
   seguindoAutor: false,
 };
 
@@ -79,7 +80,7 @@ describe("mealFromApi · card da API → Meal das telas", () => {
   });
 
   it("devolve à parte o que depende de quem lê", () => {
-    expect(mealFromApi(card, { apiUrl: API, now: NOW })).toMatchObject({ likedByMe: true, followingAuthor: false });
+    expect(mealFromApi(card, { apiUrl: API, now: NOW })).toMatchObject({ likedByMe: true, savedByMe: true, followingAuthor: false });
   });
 
   it("aguenta os campos que podem vir nulos", () => {

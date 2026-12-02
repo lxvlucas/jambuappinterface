@@ -196,6 +196,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/busca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["buscar_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eu/listas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["minhas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eu/salvos/meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["meus_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eu/salvos/restaurantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["meus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explorar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["explorar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed": {
         parameters: {
             query?: never;
@@ -286,6 +366,86 @@ export interface paths {
         get: operations["obterMiniatura"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listas/{id}/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adicionar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listas/{id}/salva": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvar_2"];
+        post?: never;
+        delete: operations["tirar_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listas/{listaId}/capa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enviarCapaLista"];
         delete?: never;
         options?: never;
         head?: never;
@@ -399,6 +559,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meals/{id}/salvo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvar_1"];
+        post?: never;
+        delete: operations["tirar_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -660,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/restaurantes/{id}/salvo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvar"];
+        post?: never;
+        delete: operations["tirar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios": {
         parameters: {
             query?: never;
@@ -820,6 +1012,11 @@ export interface components {
             nome: string;
             username: string;
         };
+        BuscaResponse: {
+            pessoas: components["schemas"]["PessoaSugerida"][];
+            pratos: components["schemas"]["MealResponse"][];
+            restaurantes: components["schemas"]["RestauranteResumido"][];
+        };
         CadastroRequest: {
             /** Format: email */
             email: string;
@@ -920,6 +1117,12 @@ export interface components {
             nota: number;
             preco: number | null;
         };
+        ExplorarResponse: {
+            emAlta: components["schemas"]["MealResponse"][];
+            pessoasParaSeguir: components["schemas"]["PessoaSugerida"][];
+            regiao: string | null;
+            restaurantesEmAlta: components["schemas"]["RestauranteResumido"][];
+        };
         FotoModeracaoAdminResponse: {
             /** Format: int32 */
             altura: number;
@@ -999,6 +1202,10 @@ export interface components {
         ImportacaoOvertureResultado: {
             itens: components["schemas"]["ImportacaoOvertureItem"][];
         };
+        ItensListaRequest: {
+            mealIds?: string[];
+            restauranteIds?: string[];
+        };
         JsonNode: {
             array?: boolean;
             bigDecimal?: boolean;
@@ -1030,6 +1237,38 @@ export interface components {
         LinkResponse: {
             /** Format: uri */
             url: string;
+        };
+        ListaRequest: {
+            descricao?: string;
+            mealIds?: string[];
+            restauranteIds?: string[];
+            titulo: string;
+        };
+        ListaResponse: {
+            capa: components["schemas"]["FotoPublicaResponse"] | null;
+            descricao: string;
+            dono: components["schemas"]["UsuarioResumoResponse"];
+            /** Format: uuid */
+            id: string;
+            meals: components["schemas"]["MealResponse"][];
+            minha: boolean;
+            restaurantes: components["schemas"]["RestauranteResumido"][];
+            salvaPorMim: boolean;
+            titulo: string;
+        };
+        ListaResumoResponse: {
+            capa: components["schemas"]["FotoPublicaResponse"] | null;
+            descricao: string;
+            dono: components["schemas"]["UsuarioResumoResponse"];
+            fotos: components["schemas"]["FotoPublicaResponse"][];
+            /** Format: uuid */
+            id: string;
+            minha: boolean;
+            /** Format: int64 */
+            quantidadeMeals: number;
+            /** Format: int64 */
+            quantidadeRestaurantes: number;
+            titulo: string;
         };
         LoginRequest: {
             identificador: string;
@@ -1096,6 +1335,7 @@ export interface components {
             restaurante: components["schemas"]["RestauranteCard"];
             review: string | null;
             reviewMarks: components["schemas"]["MarcaReviewResponse"][];
+            salvaPorMim: boolean;
             seguindoAutor: boolean;
             /** Format: int64 */
             versao: number;
@@ -1112,6 +1352,10 @@ export interface components {
             itens: components["schemas"]["MealResponse"][];
             proximoCursor: string | null;
         };
+        PaginaCursorRestauranteSalvoResponse: {
+            itens: components["schemas"]["RestauranteSalvoResponse"][];
+            proximoCursor: string | null;
+        };
         PaginaResponseCorrecaoPendenteResponse: {
             itens: components["schemas"]["CorrecaoPendenteResponse"][];
             /** Format: int32 */
@@ -1121,6 +1365,13 @@ export interface components {
         };
         PaginaResponseFotoModeracaoAdminResponse: {
             itens: components["schemas"]["FotoModeracaoAdminResponse"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PaginaResponseListaResumoResponse: {
+            itens: components["schemas"]["ListaResumoResponse"][];
             /** Format: int32 */
             pagina: number;
             /** Format: int64 */
@@ -1156,6 +1407,15 @@ export interface components {
         };
         PerguntaConfirmacaoResponse: {
             podeConfirmar: boolean;
+        };
+        PessoaSugerida: {
+            avatar: components["schemas"]["FotoPublicaResponse"] | null;
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int64 */
+            quantidadeMeals: number;
+            username: string;
         };
         ReautenticarRequest: {
             senha: string;
@@ -1202,12 +1462,20 @@ export interface components {
             overtureId: string | null;
             /** Format: int64 */
             quantidadeAvaliacoes: number;
+            salvoPorMim: boolean;
             /** @enum {string} */
             situacao: "ATIVO" | "PROVISORIO" | "REJEITADO";
             /** Format: date-time */
             ultimaAvaliacaoEm: string | null;
             /** Format: int64 */
             versao: number;
+        };
+        RestauranteResumido: {
+            capa: components["schemas"]["FotoPublicaResponse"] | null;
+            notaMedia: number | null;
+            /** Format: int64 */
+            quantidadeAvaliacoes: number;
+            restaurante: components["schemas"]["RestauranteResumo"];
         };
         RestauranteResumo: {
             atribuicaoCatalogo: string | null;
@@ -1230,6 +1498,15 @@ export interface components {
             situacao: "ATIVO" | "PROVISORIO" | "REJEITADO";
             /** Format: int64 */
             versao: number;
+        };
+        RestauranteSalvoResponse: {
+            capa: components["schemas"]["FotoPublicaResponse"] | null;
+            notaMedia: number | null;
+            /** Format: int64 */
+            quantidadeAvaliacoes: number;
+            restaurante: components["schemas"]["RestauranteResumo"];
+            /** Format: date-time */
+            salvoEm: string;
         };
         RestaurantesProximosRequest: {
             /** Format: double */
@@ -1596,6 +1873,120 @@ export interface operations {
             };
         };
     };
+    buscar_2: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BuscaResponse"];
+                };
+            };
+        };
+    };
+    minhas: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResponseListaResumoResponse"];
+                };
+            };
+        };
+    };
+    meus_1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaCursorMealResponse"];
+                };
+            };
+        };
+    };
+    meus: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaCursorRestauranteSalvoResponse"];
+                };
+            };
+        };
+    };
+    explorar: {
+        parameters: {
+            query?: {
+                lat?: number | null;
+                lon?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExplorarResponse"];
+                };
+            };
+        };
+    };
     listar_3: {
         parameters: {
             query: {
@@ -1755,6 +2146,149 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    criar: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListaResponse"];
+                };
+            };
+        };
+    };
+    consultar_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListaResponse"];
+                };
+            };
+        };
+    };
+    adicionar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItensListaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListaResponse"];
+                };
+            };
+        };
+    };
+    salvar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tirar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    enviarCapaLista: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FotoResponse"];
                 };
             };
         };
@@ -2008,6 +2542,46 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["LinkResponse"];
                 };
+            };
+        };
+    };
+    salvar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tirar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2414,6 +2988,46 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["RetornoRestauranteResponse"];
                 };
+            };
+        };
+    };
+    salvar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
