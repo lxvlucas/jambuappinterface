@@ -31,7 +31,7 @@ const dishes: Dish[] = [
   {
     name: "Pizza da casa",
     rating: 4.5,
-    photo: require("@/assets/images/login/pizza.png"),
+    photo: require("@/assets/images/login/pizza.jpg"),
     x: -45,
     y: 11,
     rotate: -6,
@@ -42,7 +42,7 @@ const dishes: Dish[] = [
   {
     name: "Katsu curry",
     rating: 4.5,
-    photo: require("@/assets/images/login/katsu.png"),
+    photo: require("@/assets/images/login/katsu.jpg"),
     x: 45,
     y: -9,
     rotate: 5,
