@@ -137,6 +137,13 @@ export function criarSessao({
       }
       await encerrar(null);
     },
+    /**
+     * A API recusou este access (401): esquece-o para o próximo `tokenDeAcesso()` renovar. Só descarta se ainda
+     * for o atual: outra chamada pode já ter renovado.
+     */
+    descartarAcesso(token: string) {
+      if (acesso?.token === token) acesso = null;
+    },
     /** Access token válido por pelo menos 30 s; renova (uma vez só) quando preciso. */
     async tokenDeAcesso(): Promise<string> {
       if (estado !== "entrou") throw new SessaoEncerrada();

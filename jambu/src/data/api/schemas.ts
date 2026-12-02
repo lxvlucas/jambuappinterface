@@ -65,6 +65,7 @@ export const mealSchema = z.object({
   curtidas: z.number().int(),
   comentarios: z.number().int(),
   curtidaPorMim: z.boolean(),
+  salvaPorMim: z.boolean(),
   seguindoAutor: z.boolean(),
 }) satisfies z.ZodType<Schemas["MealResponse"]>;
 
