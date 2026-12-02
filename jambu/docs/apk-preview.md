@@ -42,7 +42,7 @@ baixar e permitir "instalar apps desconhecidos" para o navegador quando pedir.
 Marque `[x]` e anote o que achar. Na 1ª abertura do dia o Render pode estar dormindo: até ~2 min de
 "carregando" é esperado, **sem** tela de erro.
 
-- [ ] Ícone "jambu" (branco no preto) na gaveta de apps; splash com "jambu".
+- [ ] Ícone "jambu" (verde no preto) na gaveta de apps; splash com "jambu".
 - [ ] Criar conta e entrar; fechar o app e abrir de novo: continua logado.
 - [ ] Feed (Para você e Seguindo): rolar até o fim carrega mais posts.
 - [ ] Curtir, salvar e seguir mudam na hora; tocar duas vezes rápido em curtir termina no estado certo.
