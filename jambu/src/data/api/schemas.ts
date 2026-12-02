@@ -108,6 +108,15 @@ export const restauranteResumoSchema = z.object({
   versao: z.number().int(),
 }) satisfies z.ZodType<Schemas["RestauranteResumo"]>;
 
+/** POST /api/restaurantes/cadastros: o restaurante criado/reaproveitado ou os parecidos perto para confirmar. */
+export const cadastroRestauranteSchema = z.object({
+  situacao: z.string(),
+  restaurante: restauranteResumoSchema.nullable(),
+  candidatos: z.array(
+    z.object({ restaurante: restauranteResumoSchema, distanciaMetros: z.number(), similaridade: z.number() }),
+  ),
+}) satisfies z.ZodType<Schemas["CadastroRestauranteResponse"]>;
+
 export const sugestoesSchema = z.object({
   locais: z.array(restauranteResumoSchema),
   itens: z.array(z.object({ descricao: z.string(), googlePlaceId: z.string() })),

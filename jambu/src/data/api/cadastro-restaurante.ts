@@ -1,0 +1,52 @@
+// "Adicionar restaurante" na avaliação: POST /api/restaurantes/cadastros (a API cria como PROVISORIO).
+// Sem React, para os testes rodarem sem tela; o hook fica em src/data/review-queries.ts.
+// - Uma Idempotency-Key por pedido: repetida na nova tentativa e no "criar mesmo assim" (a API não duplica);
+//   chave nova só quando nome, ponto ou tipo mudam (a mesma chave com outros dados a API recusa com 409).
+// - O ponto vai só no corpo desta chamada: o app não guarda nem loga a localização.
+import type { Restaurant } from "@/domain/jambu";
+import type { ClienteApi } from "./cliente";
+import { ErroApi, ErroRede } from "./http";
+import { restaurantFromResponse } from "./mappers";
+import type { components } from "./schema";
+import { cadastroRestauranteSchema } from "./schemas";
+
+export type Categoria = components["schemas"]["CadastroRestauranteRequest"]["categoria"];
+export type NovoRestaurante = { nome: string; latitude: number; longitude: number; categoria: Categoria };
+export type Parecido = { restaurant: Restaurant; distanciaMetros: number };
+export type ResultadoCadastro = { tipo: "pronto"; restaurant: Restaurant } | { tipo: "parecidos"; parecidos: Parecido[] };
+
+export function criarCadastrador(cliente: ClienteApi, novaChave: () => string) {
+  let pedido: { dados: string; chave: string } | null = null;
+
+  return {
+    /** `distintos`: ids dos parecidos que a pessoa disse não serem o mesmo lugar ("criar mesmo assim"). */
+    async cadastrar(dados: NovoRestaurante, distintos: string[] = []): Promise<ResultadoCadastro> {
+      const assinatura = JSON.stringify(dados);
+      if (pedido?.dados !== assinatura) pedido = { dados: assinatura, chave: novaChave() };
+      const resposta = await cliente.escrever(
+        "/api/restaurantes/cadastros",
+        { metodo: "POST", corpo: { ...dados, distintosConfirmados: distintos }, headers: { "Idempotency-Key": pedido.chave } },
+        cadastroRestauranteSchema,
+      );
+      if (resposta.restaurante) return { tipo: "pronto", restaurant: restaurantFromResponse(resposta.restaurante) };
+      return {
+        tipo: "parecidos",
+        parecidos: resposta.candidatos.map((c) => ({
+          restaurant: restaurantFromResponse(c.restaurante),
+          distanciaMetros: c.distanciaMetros,
+        })),
+      };
+    },
+  };
+}
+
+export type Cadastrador = ReturnType<typeof criarCadastrador>;
+
+/** Texto curto para mostrar abaixo do botão; o formulário continua preenchido. */
+export function mensagemErroCadastro(erro: unknown): string {
+  if (erro instanceof ErroRede) return "Sem conexão. Tente de novo.";
+  if (erro instanceof ErroApi && erro.codigo === "fora_da_area") return "O Jambu ainda está só na Grande São Luís.";
+  if (erro instanceof ErroApi && erro.codigo === "limite_cadastros")
+    return "Você já adicionou 5 restaurantes hoje. Tente de novo amanhã.";
+  return "Não foi possível adicionar o restaurante. Tente de novo.";
+}
