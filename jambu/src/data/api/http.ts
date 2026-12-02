@@ -54,11 +54,14 @@ export async function requisicao(
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), timeoutMs);
   let resposta: Response;
+  // FormData (upload de foto): o fetch escolhe o Content-Type com o boundary do multipart.
+  const multipart = typeof FormData !== "undefined" && corpo instanceof FormData;
+  const comJson = corpo !== undefined && !multipart;
   try {
     resposta = await fetchFn(url, {
       method: metodo,
-      headers: { Accept: "application/json", ...(corpo === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      headers: { Accept: "application/json", ...(comJson ? { "Content-Type": "application/json" } : {}), ...headers },
+      body: multipart ? (corpo as FormData) : comJson ? JSON.stringify(corpo) : undefined,
       credentials,
       signal: controle.signal,
     });

@@ -13,7 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { useRestaurantPicker } from "@/data/review-queries";
+import { useDraftRestaurant } from "@/data/review-queries";
 import { easeDrawer } from "@/design/easing";
 import { motion } from "@/design/motion";
 import { useJambuTheme } from "@/design/theme";
@@ -101,7 +101,7 @@ export function PhotoSourceSheet({ visible, onClose, onLeave, returnTo }: Props)
   const { height: screen } = useWindowDimensions();
   const reduced = useReducedMotion();
   const { draft, dispatch } = useReviewDraft();
-  const restaurant = useRestaurantPicker().data?.catalog.find((place) => place.id === draft.restaurantId);
+  const restaurant = useDraftRestaurant(draft.restaurantId);
   const slots = pickSlots(draft);
 
   // Câmera bloqueada de vez (só pelos Ajustes): a linha avisa e abre os Ajustes. Nos outros casos

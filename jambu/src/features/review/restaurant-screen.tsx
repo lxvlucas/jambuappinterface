@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRestaurantPicker } from "@/data/review-queries";
+import { useRestaurantPicker, useRestaurantSearch } from "@/data/review-queries";
 import { useJambuTheme } from "@/design/theme";
 import type { Restaurant } from "@/domain/jambu";
 import { AppText } from "@/ui/app-text";
@@ -11,7 +11,6 @@ import { GlassSurface } from "@/ui/glass/glass-surface";
 import { Icon } from "@/ui/icon";
 import { PressableScale } from "@/ui/pressable-scale";
 import { PhotoSourceSheet } from "./photo-source-sheet";
-import { recentRestaurants, searchRestaurants } from "./restaurant-search";
 import { useReviewDraft } from "./review-draft-context";
 import { ReviewGlow } from "./review-glow";
 import { ReviewHeader } from "./review-header";
@@ -54,10 +53,10 @@ export function RestaurantScreen() {
   const picker = useRestaurantPicker();
   const [query, setQuery] = useState("");
 
-  const searching = query.trim().length > 0;
-  const recent = picker.data ? recentRestaurants(picker.data.myMeals, picker.data.userId) : [];
-  const results = picker.data && searching ? searchRestaurants(picker.data.catalog, query) : [];
-  const list = searching ? results : recent;
+  // A busca é no servidor (2 letras ou mais); antes disso, os recentes.
+  const busca = useRestaurantSearch(query);
+  const searching = busca.searching;
+  const list = searching ? busca.results : (picker.data?.recent ?? []);
 
   // Escolher o restaurante abre "Foto do prato" por cima desta tela (câmera ou galeria do sistema).
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -124,11 +123,11 @@ export function RestaurantScreen() {
               onPress={() => choose(restaurant)}
             />
           ))}
-          {picker.isError ? (
+          {picker.isError || busca.isError ? (
             <AppText variant="feedBody" tone="muted" style={styles.note}>
               Não foi possível carregar os restaurantes. Feche e tente de novo.
             </AppText>
-          ) : picker.data && list.length === 0 ? (
+          ) : (searching ? busca.settled : picker.data) && list.length === 0 ? (
             <AppText variant="feedBody" tone="muted" style={styles.note}>
               {searching
                 ? `Nenhum restaurante encontrado para “${query.trim()}”.`

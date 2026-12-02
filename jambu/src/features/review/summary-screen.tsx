@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { usePublishMeal, useRestaurantPicker } from "@/data/review-queries";
+import { useDraftRestaurant, usePublishMeal } from "@/data/review-queries";
 import { useJambuTheme } from "@/design/theme";
 import { OverallGauge } from "@/features/meal/overall-gauge";
 import { AppText } from "@/ui/app-text";
@@ -27,7 +27,7 @@ export function SummaryScreen() {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const { draft, dispatch } = useReviewDraft();
-  const restaurant = useRestaurantPicker().data?.catalog.find((place) => place.id === draft.restaurantId);
+  const restaurant = useDraftRestaurant(draft.restaurantId);
   const publish = usePublishMeal();
   const check = canPublish(draft);
   // Crítica com marcas (negrito, itálico, link, prato). Cada tecla passa pelo editReview, que
