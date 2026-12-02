@@ -86,6 +86,12 @@ export const perfilSchema = z.object({
   seguidoPorMim: z.boolean(),
 }) satisfies z.ZodType<Schemas["PerfilResponse"]>;
 
+export const usuarioResumoSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  nome: z.string(),
+}) satisfies z.ZodType<Schemas["UsuarioResumoResponse"]>;
+
 export const restauranteResumoSchema = z.object({
   id: z.string(),
   nome: z.string().nullable(),
@@ -125,6 +131,48 @@ export const fotoEnviadaSchema = z.object({
   atualizadaEm: z.string(),
 }) satisfies z.ZodType<Schemas["FotoResponse"]>;
 
+export const restauranteResumidoSchema = z.object({
+  restaurante: restauranteResumoSchema,
+  capa: fotoSchema.nullable(),
+  notaMedia: z.number().nullable(),
+  quantidadeAvaliacoes: z.number().int(),
+}) satisfies z.ZodType<Schemas["RestauranteResumido"]>;
+
+export const restauranteSalvoPageSchema = z.object({
+  itens: z.array(restauranteResumidoSchema.extend({ salvoEm: z.string() })),
+  proximoCursor: z.string().nullable(),
+}) satisfies z.ZodType<Schemas["PaginaCursorRestauranteSalvoResponse"]>;
+
+export const listaResumoPageSchema = z.object({
+  itens: z.array(
+    z.object({
+      id: z.string(),
+      titulo: z.string(),
+      descricao: z.string(),
+      dono: usuarioResumoSchema,
+      minha: z.boolean(),
+      capa: fotoSchema.nullable(),
+      quantidadeMeals: z.number().int(),
+      quantidadeRestaurantes: z.number().int(),
+      fotos: z.array(fotoSchema),
+    }),
+  ),
+  pagina: z.number().int(),
+  total: z.number().int(),
+}) satisfies z.ZodType<Schemas["PaginaResponseListaResumoResponse"]>;
+
+export const listaSchema = z.object({
+  id: z.string(),
+  titulo: z.string(),
+  descricao: z.string(),
+  dono: usuarioResumoSchema,
+  minha: z.boolean(),
+  salvaPorMim: z.boolean(),
+  capa: fotoSchema.nullable(),
+  meals: z.array(mealSchema),
+  restaurantes: z.array(restauranteResumidoSchema),
+}) satisfies z.ZodType<Schemas["ListaResponse"]>;
+
 export const restauranteSchema = z.object({
   id: z.string(),
   googlePlaceId: z.string().nullable(),
@@ -149,12 +197,6 @@ export const restauranteSchema = z.object({
   ultimaAvaliacaoEm: z.string().nullable(),
   salvoPorMim: z.boolean(),
 }) satisfies z.ZodType<Schemas["RestauranteResponse"]>;
-
-export const usuarioResumoSchema = z.object({
-  id: z.string(),
-  username: z.string(),
-  nome: z.string(),
-}) satisfies z.ZodType<Schemas["UsuarioResumoResponse"]>;
 
 export const comentarioSchema = z.object({
   id: z.string(),
@@ -202,5 +244,6 @@ export type MealDto = z.infer<typeof mealSchema>;
 export type PerfilDto = z.infer<typeof perfilSchema>;
 export type RestauranteDto = z.infer<typeof restauranteSchema>;
 export type RestauranteResumoDto = z.infer<typeof restauranteResumoSchema>;
+export type RestauranteResumidoDto = z.infer<typeof restauranteResumidoSchema>;
 export type ComentarioDto = z.infer<typeof comentarioSchema>;
 export type Problem = z.infer<typeof problemSchema>;
