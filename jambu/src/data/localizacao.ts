@@ -1,0 +1,42 @@
+// Localização aproximada para o Explorar (decisão de 01/12: região pela localização do aparelho).
+// - Só "durante o uso"; pergunta uma vez. Negou: segue sem localização (a API usa a região dos meus posts).
+// - Precisão baixa (~1 km) e ainda arredondada para 2 casas (~1,1 km) antes de sair do aparelho.
+// - Não é guardada: vai só na chamada do Explorar, e a API não grava nem loga.
+import * as Location from "expo-location";
+import type { Ponto } from "./api/explorar";
+
+type Permissao = { status: "granted" | "denied" | "undetermined"; canAskAgain: boolean };
+type Coordenadas = { latitude: number; longitude: number };
+
+/** O que usamos do expo-location (injetável nos testes). */
+export type Gps = {
+  permissao: () => Promise<Permissao>;
+  pedirPermissao: () => Promise<Permissao>;
+  ultimaPosicao: () => Promise<Coordenadas | null>;
+  posicaoAtual: () => Promise<Coordenadas>;
+};
+
+/** Última posição conhecida vale por 10 min (evita ligar o GPS a cada abertura). */
+const IDADE_MAXIMA_MS = 10 * 60_000;
+
+export const gpsDoAparelho: Gps = {
+  permissao: () => Location.getForegroundPermissionsAsync(),
+  pedirPermissao: () => Location.requestForegroundPermissionsAsync(),
+  ultimaPosicao: async () => (await Location.getLastKnownPositionAsync({ maxAge: IDADE_MAXIMA_MS }))?.coords ?? null,
+  posicaoAtual: async () => (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low })).coords,
+};
+
+const arredondar = (valor: number) => Math.round(valor * 100) / 100;
+
+/** Ponto aproximado do aparelho, ou null (sem permissão ou qualquer falha). Nunca lança. */
+export async function obterLocalizacaoAproximada(gps: Gps = gpsDoAparelho): Promise<Ponto | null> {
+  try {
+    let permissao = await gps.permissao();
+    if (permissao.status === "undetermined" && permissao.canAskAgain) permissao = await gps.pedirPermissao();
+    if (permissao.status !== "granted") return null;
+    const coords = (await gps.ultimaPosicao()) ?? (await gps.posicaoAtual());
+    return { lat: arredondar(coords.latitude), lon: arredondar(coords.longitude) };
+  } catch {
+    return null;
+  }
+}

@@ -173,6 +173,27 @@ export const listaSchema = z.object({
   restaurantes: z.array(restauranteResumidoSchema),
 }) satisfies z.ZodType<Schemas["ListaResponse"]>;
 
+const pessoaSugeridaSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  nome: z.string(),
+  avatar: fotoSchema.nullable(),
+  quantidadeMeals: z.number().int(),
+}) satisfies z.ZodType<Schemas["PessoaSugerida"]>;
+
+export const explorarSchema = z.object({
+  regiao: z.string().nullable(),
+  emAlta: z.array(mealSchema),
+  restaurantesEmAlta: z.array(restauranteResumidoSchema),
+  pessoasParaSeguir: z.array(pessoaSugeridaSchema),
+}) satisfies z.ZodType<Schemas["ExplorarResponse"]>;
+
+export const buscaSchema = z.object({
+  pratos: z.array(mealSchema),
+  restaurantes: z.array(restauranteResumidoSchema),
+  pessoas: z.array(pessoaSugeridaSchema),
+}) satisfies z.ZodType<Schemas["BuscaResponse"]>;
+
 export const restauranteSchema = z.object({
   id: z.string(),
   googlePlaceId: z.string().nullable(),

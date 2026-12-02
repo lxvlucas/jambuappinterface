@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ReviewDraft } from "@/domain/jambu";
 import { useCliente } from "./auth/auth-provider";
 import { apiUrl } from "./api/config";
@@ -8,6 +8,7 @@ import { buscarRestaurantes, carregarRecentes, termoBuscavel } from "./api/publi
 import { carregarRestaurante, feedKeys, mealKeys, restaurantKeys } from "./api/remoto";
 import { contaQuery } from "./conta-queries";
 import { usePublicador } from "./publicador-provider";
+import { useDebounced } from "./use-debounced";
 
 // Região do catálogo de restaurantes (Grande São Luís). Sem GPS no MVP: é um rótulo fixo.
 const catalogArea = "São Luís, MA";
@@ -26,16 +27,6 @@ export function useRestaurantPicker() {
     }),
     retry: false,
   });
-}
-
-/** O valor depois de `ms` sem mudar. */
-function useDebounced<T>(valor: T, ms: number): T {
-  const [atual, setAtual] = useState(valor);
-  useEffect(() => {
-    const espera = setTimeout(() => setAtual(valor), ms);
-    return () => clearTimeout(espera);
-  }, [valor, ms]);
-  return atual;
 }
 
 /**

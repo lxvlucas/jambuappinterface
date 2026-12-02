@@ -35,7 +35,7 @@ const POR_PAGINA = 50;
 const id = (valor: string) => encodeURIComponent(valor);
 const dono = (d: { id: string; username: string; nome: string }): Person => ({ id: d.id, name: d.nome, username: d.username, avatarUrl: "", bio: "" });
 
-function restaurantRow(dto: RestauranteResumidoDto, apiUrl: string): RestaurantRow {
+export function restaurantRow(dto: RestauranteResumidoDto, apiUrl: string): RestaurantRow {
   return {
     restaurant: restaurantFromResponse(dto.restaurante),
     coverUrl: absoluteUrl(apiUrl, dto.capa?.url) || null,

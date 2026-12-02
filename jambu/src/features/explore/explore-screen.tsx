@@ -2,9 +2,9 @@ import { FlashList } from "@shopify/flash-list";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useExploreData, type RestaurantRow } from "@/data/eatlist-queries";
+import type { RestaurantRow } from "@/data/eatlist-queries";
+import { useExplore, useExploreSearch, type ExploreHome, type ExploreSearch } from "@/data/explore-queries";
 import { useJambuTheme } from "@/design/theme";
-import { searchExplore, trending } from "@/domain/explore";
 import type { Meal, Person } from "@/domain/jambu";
 import { StateMessage } from "@/features/feed/feed-states";
 import { MealTile } from "@/features/meal-grid/meal-tile";
@@ -29,7 +29,6 @@ const kinds: { value: Kind; label: string }[] = [
 // Figma "Explorar · iOS · padrão": margens de 16, grade de 2 colunas com vão de 6.
 const margin = 16;
 const gap = 6;
-const trendingCount = 12;
 
 type Item =
   | { type: "header"; key: string; title: string; trailing?: string }
@@ -46,45 +45,37 @@ const pairs = (meals: readonly Meal[], prefix: string): Item[] => {
   return rows;
 };
 
-/** Monta a lista da tela: em alta (sem busca) ou os resultados por tipo (com busca). */
-function buildItems(query: string, kind: Kind, data: { meals: Meal[]; restaurants: RestaurantRow[]; people: Person[] }): Item[] {
-  const searching = query.trim().length > 0;
-  if (!searching) {
+/** Monta a lista da tela: o início (sem busca) ou os resultados por tipo (com busca), já ordenados pela API. */
+function buildItems(query: string, kind: Kind, home: ExploreHome, found: ExploreSearch | null): Item[] {
+  if (!found) {
     if (kind === "restaurants") {
-      const ranked = [...data.restaurants].sort((a, b) => b.reviews - a.reviews || (b.average ?? 0) - (a.average ?? 0));
       return [
         { type: "header", key: "h-r", title: "Restaurantes em alta" },
-        ...ranked.map((row) => ({ type: "restaurant" as const, key: `r-${row.restaurant.id}`, row })),
+        ...home.restaurants.map((row) => ({ type: "restaurant" as const, key: `r-${row.restaurant.id}`, row })),
       ];
     }
     if (kind === "people") {
       return [
         { type: "header", key: "h-p", title: "Pessoas para seguir" },
-        ...data.people.map((person) => ({ type: "person" as const, key: `p-${person.id}`, person })),
+        ...home.people.map((person) => ({ type: "person" as const, key: `p-${person.id}`, person })),
       ];
     }
+    // A região vem da localização aproximada (ou dos meus posts); sem ela, São Luís.
     return [
-      { type: "header", key: "h-t", title: "Em alta em São Luís", trailing: "Esta semana" },
-      ...pairs(trending(data.meals, Date.now(), trendingCount), "t"),
+      { type: "header", key: "h-t", title: `Em alta em ${home.region ?? "São Luís"}`, trailing: "Esta semana" },
+      ...pairs(home.trending, "t"),
     ];
   }
 
-  const found = searchExplore(query, {
-    meals: data.meals,
-    restaurants: data.restaurants.map((row) => row.restaurant),
-    people: data.people,
-  });
-  const rowOf = new Map(data.restaurants.map((row) => [row.restaurant.id, row]));
   const items: Item[] = [];
   if ((kind === "all" || kind === "dishes") && found.dishes.length) {
     items.push({ type: "header", key: "h-d", title: "Pratos" }, ...pairs(found.dishes, "d"));
   }
   if ((kind === "all" || kind === "restaurants") && found.restaurants.length) {
-    items.push({ type: "header", key: "h-rs", title: "Restaurantes" });
-    for (const restaurant of found.restaurants) {
-      const row = rowOf.get(restaurant.id);
-      if (row) items.push({ type: "restaurant", key: `rs-${restaurant.id}`, row });
-    }
+    items.push(
+      { type: "header", key: "h-rs", title: "Restaurantes" },
+      ...found.restaurants.map((row) => ({ type: "restaurant" as const, key: `rs-${row.restaurant.id}`, row })),
+    );
   }
   if ((kind === "all" || kind === "people") && found.people.length) {
     items.push({ type: "header", key: "h-ps", title: "Pessoas" }, ...found.people.map((person) => ({ type: "person" as const, key: `ps-${person.id}`, person })));
@@ -106,14 +97,18 @@ export function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const navInset = useNavBarInset();
   const { width } = useWindowDimensions();
-  const query = useExploreData();
+  const query = useExplore();
   const [text, setText] = useState("");
+  // A busca é no servidor (2 letras ou mais); antes disso, o início.
+  const busca = useExploreSearch(text);
   const [kind, setKind] = useState<Kind>("all");
   const refresh = usePullRefresh(query.refetch);
   const tileWidth = (width - margin * 2 - gap) / 2;
   const open = (id: string) => pushOnce({ pathname: "/meal/[id]", params: { id, from: "Explorar" } });
 
-  const items = query.data ? buildItems(text, kind, query.data) : [];
+  // Buscando sem resposta ainda (1ª busca): carregando; com resposta antiga, ela fica até a nova chegar.
+  const searchPending = busca.searching && !busca.data && !busca.isError;
+  const items = query.data && !searchPending ? buildItems(text, kind, query.data, busca.searching ? (busca.data ?? null) : null) : [];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -145,9 +140,9 @@ export function ExploreScreen() {
         </Enter>
       </View>
 
-      {query.isPending ? (
+      {query.isPending || searchPending ? (
         <ActivityIndicator color={colors.muted} style={styles.loading} />
-      ) : query.isError ? (
+      ) : query.isError || busca.isError ? (
         <StateMessage icon="no-network" title="Não foi possível carregar" description="Confira a conexão e tente de novo." />
       ) : (
         <FlashList
