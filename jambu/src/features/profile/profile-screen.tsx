@@ -41,7 +41,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
       <Enter index={1} style={styles.identity}>
         <Avatar uri={person.avatarUrl || null} size={84} />
         <View style={styles.stats}>
-          <Stat value={profile.meals.length} label={postsLabel(profile.meals.length)} />
+          <Stat value={profile.postsCount} label={postsLabel(profile.postsCount)} />
           <Stat value={profile.followers} label="seguidores" />
           <Stat value={profile.followingCount} label="seguindo" />
         </View>
@@ -145,6 +145,7 @@ export function ProfileScreen({ userId }: { userId: string | "me" }) {
         bottomInset={(mine ? navInset : insets.bottom) + 24}
         header={<ProfileHeader profile={profile} />}
         refreshControl={refresh}
+        onEndReached={query.fetchNextPage}
         empty={
           <StateMessage
             icon="cloche"

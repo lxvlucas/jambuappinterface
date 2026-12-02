@@ -3,7 +3,20 @@ import { criarCliente } from "@/data/api/cliente";
 import type { MealDto } from "@/data/api/schemas";
 import { criarFetchFalso } from "@/data/auth/__tests__/fake-api";
 import { criarAcoesDoPost, criarComentador } from "@/data/acoes-do-post";
-import { carregarEu, carregarMeal, carregarPaginaFeed, feedKeys, mealKeys, type PaginaFeed } from "@/data/api/remoto";
+import {
+  carregarEu,
+  carregarMeal,
+  carregarPaginaFeed,
+  carregarPerfil,
+  carregarPostsDoPerfil,
+  carregarPostsDoRestaurante,
+  carregarRestaurante,
+  feedKeys,
+  mealKeys,
+  profileKeys,
+  restaurantKeys,
+  type PaginaFeed,
+} from "@/data/api/remoto";
 
 const API = "https://api.jambu.test";
 const NOW = Date.parse("2026-12-01T15:00:00Z");
@@ -50,7 +63,7 @@ describe("dados remotos · carregar", () => {
     api.responder("GET /api/usuarios/eu", {
       status: 200,
       corpo: {
-        id: "eu", username: "lucas", nome: "Lucas", bio: "", seguidores: 0, seguindo: 0, quantidadeMeals: 0,
+        id: "eu", username: "lucas", nome: "Lucas", bio: "", seguidores: 0, seguindo: 0, quantidadeMeals: 0, seguidoPorMim: false,
         foto: { id: "f", url: "/api/fotos/f/conteudo", urlMiniatura: "/api/fotos/f/miniatura", largura: 600, altura: 800 },
       },
     });
@@ -179,5 +192,93 @@ describe("comentar · Idempotency-Key", () => {
     const comentar = criarComentador(cliente, () => "k");
     await expect(comentar("m1", "Oi", "c1")).rejects.toThrow("Respostas");
     expect(api.chamadas).toHaveLength(0);
+  });
+});
+
+const perfilApi = (extra: Record<string, unknown> = {}) => ({
+  id: "ana", username: "ana", nome: "Ana", bio: "Comida paraense", seguidores: 10, seguindo: 4, quantidadeMeals: 37,
+  foto: null, seguidoPorMim: true, ...extra,
+});
+const restauranteApi = (extra: Record<string, unknown> = {}) => ({
+  id: "r1", googlePlaceId: null, nome: "Coisas do Pará", bairro: "Cohajap", endereco: "Rua 7, Cohajap",
+  dadosExternosDisponiveis: false, origem: "OVERTURE", googleMapsUri: null, atribuicoes: [], atribuicaoGoogleMaps: null,
+  notaMedia: 4.25, quantidadeAvaliacoes: 12, quantidadePratos: 30, situacao: "ATIVO", latitude: -2.5, longitude: -44.2,
+  categoria: "LANCHONETE", overtureId: null, atribuicaoCatalogo: null, versao: 0, ultimaAvaliacaoEm: null, salvoPorMim: false,
+  ...extra,
+});
+
+describe("dados remotos · perfil e restaurante (5b)", () => {
+  it("perfil de outra pessoa: números da API (não os posts carregados) e se eu sigo", async () => {
+    const { api, cliente, ctx } = montar();
+    api.responder("GET /api/usuarios/ana", { status: 200, corpo: perfilApi() });
+    await expect(carregarPerfil(cliente, ctx, EU, "ana")).resolves.toEqual({
+      person: { id: "ana", name: "Ana", username: "ana", avatarUrl: "", bio: "Comida paraense" },
+      mine: false, following: true, followers: 10, followingCount: 4, postsCount: 37,
+    });
+  });
+
+  it("\"me\" é o meu perfil: usa o meu id e não segue a si mesmo", async () => {
+    const { api, cliente, ctx } = montar();
+    api.responder("GET /api/usuarios/eu", { status: 200, corpo: perfilApi({ id: "eu", username: "lucas", nome: "Lucas", seguidoPorMim: false }) });
+    await expect(carregarPerfil(cliente, ctx, EU, "me")).resolves.toMatchObject({ mine: true, following: false });
+  });
+
+  it("perfil que não existe é null", async () => {
+    const { api, cliente, ctx } = montar();
+    api.responder("GET /api/usuarios/x", { status: 404, corpo: { status: 404 } });
+    await expect(carregarPerfil(cliente, ctx, EU, "x")).resolves.toBeNull();
+  });
+
+  it("posts do perfil por cursor", async () => {
+    const { api, cliente, ctx } = montar();
+    api.responder("GET /api/usuarios/ana/meals?limite=21&cursor=c1", { status: 200, corpo: { itens: [card("m1")], proximoCursor: null } });
+    const pagina = await carregarPostsDoPerfil(cliente, ctx, "ana", "c1");
+    expect(pagina).toMatchObject({ proximoCursor: null, itens: [{ id: "m1" }] });
+  });
+
+  it("restaurante: resumo da API (avaliações, pratos e nota média) e se eu salvei", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes/r1", { status: 200, corpo: restauranteApi({ salvoPorMim: true }) });
+    await expect(carregarRestaurante(cliente, "r1")).resolves.toEqual({
+      restaurant: { id: "r1", name: "Coisas do Pará", category: "Lanchonete", location: "Cohajap" },
+      saved: true,
+      summary: { reviews: 12, dishes: 30, average: 4.25 },
+    });
+  });
+
+  it("restaurante sem avaliação: média null; inexistente: null", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes/r1", { status: 200, corpo: restauranteApi({ notaMedia: null, quantidadeAvaliacoes: 0, quantidadePratos: 0 }) });
+    api.responder("GET /api/restaurantes/x", { status: 404, corpo: { status: 404 } });
+    await expect(carregarRestaurante(cliente, "r1")).resolves.toMatchObject({ summary: { reviews: 0, dishes: 0, average: null } });
+    await expect(carregarRestaurante(cliente, "x")).resolves.toBeNull();
+  });
+
+  it("posts do restaurante na ordem do filtro, pela API", async () => {
+    const { api, cliente, ctx } = montar();
+    api.responder("GET /api/restaurantes/r1/meals?ordem=CURTIDAS&limite=21", { status: 200, corpo: { itens: [card("m2")], proximoCursor: "p" } });
+    api.responder("GET /api/restaurantes/r1/meals?ordem=ANTIGAS&limite=21", { status: 200, corpo: { itens: [], proximoCursor: null } });
+    await expect(carregarPostsDoRestaurante(cliente, ctx, "r1", "liked", null)).resolves.toMatchObject({ proximoCursor: "p", itens: [{ id: "m2" }] });
+    await expect(carregarPostsDoRestaurante(cliente, ctx, "r1", "oldest", null)).resolves.toMatchObject({ itens: [] });
+  });
+
+  it("seguir pelo perfil muda na hora o botão e os seguidores", async () => {
+    const { api, cliente, queryClient } = montar();
+    queryClient.setQueryData(profileKeys.user("ana"), { person: { id: "ana" }, mine: false, following: false, followers: 10, followingCount: 4, postsCount: 1 });
+    api.responder("PUT /api/usuarios/ana/seguimento", { status: 204 });
+    criarAcoesDoPost(queryClient, cliente).seguir("ana");
+    expect(queryClient.getQueryData(profileKeys.user("ana"))).toMatchObject({ following: true, followers: 11 });
+    await esvaziar();
+    expect(api.chamadas.map((c) => c.metodo)).toEqual(["PUT"]);
+  });
+
+  it("salvar restaurante muda na hora e usa a rota de salvos do restaurante", async () => {
+    const { api, cliente, queryClient } = montar();
+    queryClient.setQueryData(restaurantKeys.detail("r1"), { restaurant: { id: "r1" }, saved: true, summary: { reviews: 0, dishes: 0, average: null } });
+    api.responder("DELETE /api/restaurantes/r1/salvo", { status: 204 });
+    criarAcoesDoPost(queryClient, cliente).salvarRestaurante("r1");
+    expect(queryClient.getQueryData(restaurantKeys.detail("r1"))).toMatchObject({ saved: false });
+    await esvaziar();
+    expect(api.chamadas.map((c) => `${c.metodo} ${c.url.replace(API, "")}`)).toEqual(["DELETE /api/restaurantes/r1/salvo"]);
   });
 });

@@ -1,82 +1,103 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Meal, Person, Restaurant } from "@/domain/jambu";
-import { peopleStats } from "./fixtures/people-stats";
-import { repository } from "./repository";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { MealSort } from "@/domain/meals";
+import { useCliente } from "./auth/auth-provider";
+import type { ClienteApi } from "./api/cliente";
+import { apiUrl } from "./api/config";
+import {
+  carregarPerfil,
+  carregarPostsDoPerfil,
+  carregarPostsDoRestaurante,
+  carregarRestaurante,
+  profileKeys,
+  restaurantKeys,
+  type PaginaMeals,
+  type Profile,
+  type RestaurantPage,
+} from "./api/remoto";
+import { contaQuery, useAcoesDoPost } from "./conta-queries";
 
-export const profileKeys = {
-  all: ["profile"] as const,
-  user: (id: string) => ["profile", id] as const,
+export { profileKeys, restaurantKeys, type Profile, type RestaurantPage } from "./api/remoto";
+
+const eu = (client: QueryClient, cliente: ClienteApi) => client.ensureQueryData(contaQuery(cliente));
+
+/** O que as telas usam de uma consulta: os dados, os estados, recarregar e a próxima página. */
+type Pagina<T> = {
+  data: T | null | undefined;
+  isPending: boolean;
+  isError: boolean;
+  refetch: () => Promise<unknown>;
+  fetchNextPage: () => void;
 };
-export const restaurantKeys = {
-  all: ["restaurant"] as const,
-  detail: (id: string) => ["restaurant", id] as const,
-};
 
-export type Profile = {
-  person: Person;
-  /** É o perfil de quem está usando o app (aba Perfil). */
-  mine: boolean;
-  /** Eu sigo esta pessoa. */
-  following: boolean;
-  /** Meals da pessoa, mais recentes primeiro. */
-  meals: Meal[];
-  followers: number;
-  followingCount: number;
-};
-
-const recentFirst = (a: Meal, b: Meal) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
-
-async function loadProfile(userId: string | "me"): Promise<Profile | null> {
-  const state = repository.getSnapshot();
-  const id = userId === "me" ? state.currentUser.id : userId;
-  const mine = id === state.currentUser.id;
-  const meals = state.meals.filter((meal) => meal.user.id === id).sort(recentFirst);
-  const person = mine ? state.currentUser : state.people.find((item) => item.id === id) ?? meals[0]?.user;
-  if (!person) return null;
-  const stats = peopleStats(id);
+/** Junta o cabeçalho (uma consulta) com os posts (por cursor) no formato que a tela já usa. */
+function juntar<C, T>(
+  cabecalho: { data: C | null | undefined; isPending: boolean; isError: boolean; refetch: () => Promise<unknown> },
+  posts: {
+    data: PaginaMeals[] | undefined;
+    isPending: boolean;
+    isError: boolean;
+    refetch: () => Promise<unknown>;
+    hasNextPage: boolean;
+    isFetchingNextPage: boolean;
+    fetchNextPage: () => Promise<unknown>;
+  },
+  montar: (c: C, meals: PaginaMeals["itens"]) => T,
+): Pagina<T> {
+  const existe = cabecalho.data !== null && cabecalho.data !== undefined;
   return {
-    person,
-    mine,
-    following: state.followedIds.includes(id),
-    meals,
-    // Seguir alguém soma 1 nos seguidores dele (o número de exemplo é o "antes").
-    followers: stats.followers + (!mine && state.followedIds.includes(id) ? 1 : 0),
-    followingCount: mine ? state.followedIds.length : stats.following,
+    data: existe ? montar(cabecalho.data as C, (posts.data ?? []).flatMap((p) => p.itens)) : cabecalho.data === null ? null : undefined,
+    isPending: cabecalho.isPending || (existe && posts.isPending),
+    isError: cabecalho.isError || (existe && posts.isError),
+    refetch: () => Promise.all([cabecalho.refetch(), posts.refetch()]),
+    fetchNextPage: () => {
+      if (posts.hasNextPage && !posts.isFetchingNextPage) void posts.fetchNextPage();
+    },
   };
 }
 
-/** Perfil da pessoa (ou "me": o meu). null em `data` = pessoa não encontrada. */
+/** Perfil da pessoa (ou "me": o meu), com os posts por cursor. null em `data` = pessoa não encontrada. */
 export function useProfile(userId: string | "me") {
-  return useQuery({ queryKey: profileKeys.user(userId), queryFn: () => loadProfile(userId) });
-}
-
-export type RestaurantPage = { restaurant: Restaurant; meals: Meal[]; saved: boolean };
-
-async function loadRestaurant(id: string): Promise<RestaurantPage | null> {
-  const state = repository.getSnapshot();
-  const restaurant = state.restaurants.find((item) => item.id === id);
-  if (!restaurant) return null;
-  return {
-    restaurant,
-    meals: state.meals.filter((meal) => meal.restaurant.id === id),
-    saved: state.savedRestaurantIds.includes(id),
-  };
-}
-
-/** Página do restaurante: dados e todas as meals dele (a tela ordena pelos filtros). */
-export function useRestaurantPage(id: string) {
-  return useQuery({ queryKey: restaurantKeys.detail(id), queryFn: () => loadRestaurant(id) });
-}
-
-/** Salvar/remover o restaurante na Eatlist. */
-export function useToggleRestaurantSave() {
+  const cliente = useCliente();
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => repository.toggleRestaurant(id),
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: restaurantKeys.all }),
-        client.invalidateQueries({ queryKey: ["eatlist"] }),
-      ]),
+  const cabecalho = useQuery({
+    queryKey: profileKeys.user(userId),
+    queryFn: async () => carregarPerfil(cliente, { apiUrl: apiUrl() }, await eu(client, cliente), userId),
+    retry: false,
   });
+  const alvo = cabecalho.data?.person.id;
+  const posts = useInfiniteQuery({
+    queryKey: profileKeys.meals(userId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => carregarPostsDoPerfil(cliente, { apiUrl: apiUrl() }, alvo!, pageParam),
+    getNextPageParam: (pagina) => pagina.proximoCursor,
+    select: (dados) => dados.pages,
+    enabled: alvo !== undefined,
+    retry: false,
+  });
+  return juntar<NonNullable<typeof cabecalho.data>, Profile>(cabecalho, posts, (c, meals) => ({ ...c, meals }));
 }
+
+/** Página do restaurante: dados, resumo da API e os posts já na ordem do filtro (a API ordena). */
+export function useRestaurantPage(id: string, sort: MealSort) {
+  const cliente = useCliente();
+  const cabecalho = useQuery({
+    queryKey: restaurantKeys.detail(id),
+    queryFn: () => carregarRestaurante(cliente, id),
+    retry: false,
+  });
+  const posts = useInfiniteQuery({
+    queryKey: restaurantKeys.meals(id, sort),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => carregarPostsDoRestaurante(cliente, { apiUrl: apiUrl() }, id, sort, pageParam),
+    getNextPageParam: (pagina) => pagina.proximoCursor,
+    select: (dados) => dados.pages,
+    // Trocar o filtro mantém a grade anterior até a nova ordem chegar (o cabeçalho não volta ao "carregando").
+    placeholderData: keepPreviousData,
+    enabled: cabecalho.data !== null && cabecalho.data !== undefined,
+    retry: false,
+  });
+  return juntar<NonNullable<typeof cabecalho.data>, RestaurantPage>(cabecalho, posts, (c, meals) => ({ ...c, meals }));
+}
+
+/** Salvar/remover o restaurante na Eatlist (muda na hora; volta se a API recusar). */
+export const useToggleRestaurantSave = () => ({ mutate: useAcoesDoPost().post.salvarRestaurante });

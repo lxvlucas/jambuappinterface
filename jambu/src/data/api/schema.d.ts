@@ -1399,6 +1399,7 @@ export interface components {
             nome: string;
             /** Format: int64 */
             quantidadeMeals: number;
+            seguidoPorMim: boolean;
             /** Format: int64 */
             seguidores: number;
             /** Format: int64 */
@@ -1462,6 +1463,8 @@ export interface components {
             overtureId: string | null;
             /** Format: int64 */
             quantidadeAvaliacoes: number;
+            /** Format: int64 */
+            quantidadePratos: number;
             salvoPorMim: boolean;
             /** @enum {string} */
             situacao: "ATIVO" | "PROVISORIO" | "REJEITADO";
@@ -2945,6 +2948,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limite?: number;
+                ordem?: "RECENTES" | "ANTIGAS" | "CURTIDAS";
             };
             header?: never;
             path: {
