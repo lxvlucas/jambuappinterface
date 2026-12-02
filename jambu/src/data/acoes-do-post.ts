@@ -6,7 +6,17 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { ClienteApi } from "./api/cliente";
 import { comentarioSchema } from "./api/schemas";
-import { feedKeys, mealKeys, type MealDetail, type MealView, type PaginaFeed } from "./api/remoto";
+import {
+  feedKeys,
+  mealKeys,
+  profileKeys,
+  restaurantKeys,
+  type MealDetail,
+  type MealView,
+  type PaginaFeed,
+  type ProfileHeader,
+  type RestaurantHeader,
+} from "./api/remoto";
 
 type Mudanca = (view: MealView) => MealView;
 
@@ -29,7 +39,21 @@ function acharPost(client: QueryClient, mealId: string): MealView | undefined {
   return undefined;
 }
 
+/** Cabeçalho do perfil em cache (só a chave ["profile", id]; os posts ficam em ["profile", id, "meals"]). */
+const perfilEmCache = (client: QueryClient, userId: string) => client.getQueryData<ProfileHeader | null>(profileKeys.user(userId));
+
+/** Muda o botão e os seguidores no perfil em cache; os seguidores só mudam se o estado mudou. */
+function mudarPerfil(client: QueryClient, userId: string, following: boolean) {
+  client.setQueryData<ProfileHeader | null>(profileKeys.user(userId), (dados) =>
+    !dados || dados.following === following
+      ? dados
+      : { ...dados, following, followers: Math.max(0, dados.followers + (following ? 1 : -1)) },
+  );
+}
+
 function seguindoNoCache(client: QueryClient, userId: string): boolean {
+  const perfil = perfilEmCache(client, userId);
+  if (perfil) return perfil.following;
   for (const [, dados] of client.getQueriesData<InfiniteData<PaginaFeed>>({ queryKey: feedKeys.all })) {
     const achado = dados?.pages.flatMap((p) => p.itens).find((v) => v.meal.user.id === userId);
     if (achado) return achado.following;
@@ -59,14 +83,14 @@ export function criarAcoesDoPost(client: QueryClient, cliente: ClienteApi) {
     );
 
   /** Liga/desliga com PUT/DELETE; muda na hora e volta se a API recusar. Recarrega quando a fila do alvo esvazia. */
-  function alternar(chave: string, rota: string, ligar: boolean, mudar: (valor: boolean) => Mudanca) {
-    mudarPosts(client, mudar(ligar));
+  function alternar(chave: string, rota: string, ligar: boolean, aplicar: (valor: boolean) => void) {
+    aplicar(ligar);
     faltam.set(chave, (faltam.get(chave) ?? 0) + 1);
     const tarefa = async () => {
       try {
         await cliente.escrever(rota, { metodo: ligar ? "PUT" : "DELETE" });
       } catch {
-        mudarPosts(client, mudar(!ligar));
+        aplicar(!ligar);
       }
       const restantes = (faltam.get(chave) ?? 1) - 1;
       if (restantes > 0) {
@@ -84,15 +108,25 @@ export function criarAcoesDoPost(client: QueryClient, cliente: ClienteApi) {
   return {
     curtir(mealId: string) {
       const ligar = !(acharPost(client, mealId)?.liked ?? false);
-      alternar(`curtida:${mealId}`, `/api/meals/${encodeURIComponent(mealId)}/curtida`, ligar, (v) => curtida(mealId, v));
+      alternar(`curtida:${mealId}`, `/api/meals/${encodeURIComponent(mealId)}/curtida`, ligar, (v) => mudarPosts(client, curtida(mealId, v)));
     },
     salvar(mealId: string) {
       const ligar = !(acharPost(client, mealId)?.saved ?? false);
-      alternar(`salvo:${mealId}`, `/api/meals/${encodeURIComponent(mealId)}/salvo`, ligar, (v) => salvo(mealId, v));
+      alternar(`salvo:${mealId}`, `/api/meals/${encodeURIComponent(mealId)}/salvo`, ligar, (v) => mudarPosts(client, salvo(mealId, v)));
     },
     seguir(userId: string) {
       const ligar = !seguindoNoCache(client, userId);
-      alternar(`seguimento:${userId}`, `/api/usuarios/${encodeURIComponent(userId)}/seguimento`, ligar, (v) => seguindo(userId, v));
+      alternar(`seguimento:${userId}`, `/api/usuarios/${encodeURIComponent(userId)}/seguimento`, ligar, (v) => {
+        mudarPosts(client, seguindo(userId, v));
+        mudarPerfil(client, userId, v);
+      });
+    },
+    /** Salvar/tirar o restaurante dos salvos (Eatlist). */
+    salvarRestaurante(restauranteId: string) {
+      const ligar = !(client.getQueryData<RestaurantHeader | null>(restaurantKeys.detail(restauranteId))?.saved ?? false);
+      alternar(`restaurante:${restauranteId}`, `/api/restaurantes/${encodeURIComponent(restauranteId)}/salvo`, ligar, (v) =>
+        client.setQueryData<RestaurantHeader | null>(restaurantKeys.detail(restauranteId), (dados) => (dados ? { ...dados, saved: v } : dados)),
+      );
     },
   };
 }

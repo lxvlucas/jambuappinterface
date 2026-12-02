@@ -117,6 +117,7 @@ describe("personFromProfile · perfil da API → Person", () => {
           seguindo: 1,
           quantidadeMeals: 9,
           foto: null,
+          seguidoPorMim: false,
         },
         API,
       ),

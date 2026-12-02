@@ -83,7 +83,33 @@ export const perfilSchema = z.object({
   seguindo: z.number().int(),
   quantidadeMeals: z.number().int(),
   foto: fotoSchema.nullable(),
+  seguidoPorMim: z.boolean(),
 }) satisfies z.ZodType<Schemas["PerfilResponse"]>;
+
+export const restauranteSchema = z.object({
+  id: z.string(),
+  googlePlaceId: z.string().nullable(),
+  nome: z.string().nullable(),
+  bairro: z.string().nullable(),
+  endereco: z.string().nullable(),
+  dadosExternosDisponiveis: z.boolean(),
+  origem: z.string(),
+  googleMapsUri: z.string().nullable(),
+  atribuicoes: z.array(z.object({ provedor: z.string(), uri: z.string() })),
+  atribuicaoGoogleMaps: z.string().nullable(),
+  notaMedia: z.number().nullable(),
+  quantidadeAvaliacoes: z.number().int(),
+  quantidadePratos: z.number().int(),
+  situacao: z.enum(["ATIVO", "PROVISORIO", "REJEITADO"]),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  categoria: categoriaSchema.nullable(),
+  overtureId: z.string().nullable(),
+  atribuicaoCatalogo: z.string().nullable(),
+  versao: z.number().int(),
+  ultimaAvaliacaoEm: z.string().nullable(),
+  salvoPorMim: z.boolean(),
+}) satisfies z.ZodType<Schemas["RestauranteResponse"]>;
 
 export const usuarioResumoSchema = z.object({
   id: z.string(),
@@ -135,5 +161,6 @@ export const problemSchema = z.object({
 
 export type MealDto = z.infer<typeof mealSchema>;
 export type PerfilDto = z.infer<typeof perfilSchema>;
+export type RestauranteDto = z.infer<typeof restauranteSchema>;
 export type ComentarioDto = z.infer<typeof comentarioSchema>;
 export type Problem = z.infer<typeof problemSchema>;

@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRestaurantPage, useToggleRestaurantSave, type RestaurantPage } from "@/data/profile-queries";
 import { useJambuTheme } from "@/design/theme";
-import { formatCount, restaurantSummary, sortMeals, type MealSort } from "@/domain/meals";
+import { formatCount, type MealSort } from "@/domain/meals";
 import { StateMessage } from "@/features/feed/feed-states";
 import { OverallGauge } from "@/features/meal/overall-gauge";
 import { MealGrid } from "@/features/meal-grid/meal-grid";
@@ -29,7 +29,7 @@ function RestaurantHeader({ page, sort, onSort }: { page: RestaurantPage; sort: 
   const { colors } = useJambuTheme();
   const save = useToggleRestaurantSave();
   const { restaurant, saved } = page;
-  const summary = restaurantSummary(page.meals);
+  const { summary } = page;
   return (
     <View style={styles.header}>
       <Enter index={1} style={styles.titleRow}>
@@ -77,8 +77,8 @@ function RestaurantHeader({ page, sort, onSort }: { page: RestaurantPage; sort: 
 export function RestaurantScreen({ id }: { id: string }) {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
-  const query = useRestaurantPage(id);
   const [sort, setSort] = useState<MealSort>("recent");
+  const query = useRestaurantPage(id, sort);
   const page = query.data;
   const refresh = usePullRefresh(query.refetch);
 
@@ -116,12 +116,13 @@ export function RestaurantScreen({ id }: { id: string }) {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {top}
       <MealGrid
-        meals={sortMeals(page.meals, sort)}
+        meals={page.meals}
         caption="author"
         backLabel="Restaurante"
         bottomInset={insets.bottom + 24}
         header={<RestaurantHeader page={page} sort={sort} onSort={setSort} />}
         refreshControl={refresh}
+        onEndReached={query.fetchNextPage}
         empty={
           <StateMessage
             icon="cloche"

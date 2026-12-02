@@ -18,12 +18,14 @@ type Props = {
   backLabel: string;
   /** "Puxar para atualizar" (usePullRefresh). */
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** Perto do fim da grade: carrega a próxima página. */
+  onEndReached?: () => void;
 };
 
 const margin = 16;
 
 /** Grade de meals em 3 colunas (Figma "Grade de meals"): margens de 16, vão de 4, lista virtualizada. */
-export function MealGrid({ meals, caption, header, empty, bottomInset, backLabel, refreshControl }: Props) {
+export function MealGrid({ meals, caption, header, empty, bottomInset, backLabel, refreshControl, onEndReached }: Props) {
   const { width } = useWindowDimensions();
   const tileWidth = (width - margin * 2 - tileGap * (tileColumns - 1)) / tileColumns;
   const open = (id: string) => pushOnce({ pathname: "/meal/[id]", params: { id, from: backLabel } });
@@ -35,6 +37,8 @@ export function MealGrid({ meals, caption, header, empty, bottomInset, backLabel
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       refreshControl={refreshControl}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={0.5}
       contentContainerStyle={{ paddingHorizontal: margin, paddingBottom: bottomInset }}
       renderItem={({ item, index }) => (
         <View
