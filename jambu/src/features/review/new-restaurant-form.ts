@@ -2,6 +2,7 @@
 // "Estou no restaurante agora" marcado usa o GPS; desmarcado, o ponto marcado no mapa.
 // O botão "Adicionar e continuar" só libera com nome e ponto.
 import type { Categoria } from "@/data/api/cadastro-restaurante";
+import { termoBuscavel } from "@/data/api/publicar";
 
 export type Ponto = { latitude: number; longitude: number };
 export type FormularioRestaurante = {
@@ -34,8 +35,8 @@ export function pontoEscolhido(f: FormularioRestaurante): Ponto | null {
 }
 
 export function podeAdicionar(f: FormularioRestaurante): boolean {
-  const nome = f.nome.trim();
-  return nome.length >= 1 && nome.length <= NOME_MAXIMO && pontoEscolhido(f) !== null;
+  // Mesma regra da API: pelo menos 2 letras ou números depois de normalizar (sem acento, sem pontuação).
+  return termoBuscavel(f.nome) && f.nome.trim().length <= NOME_MAXIMO && pontoEscolhido(f) !== null;
 }
 
 /** GPS negado ou indisponível: desmarca a caixa, o que mostra "Marcar no mapa". */

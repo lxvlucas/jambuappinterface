@@ -60,7 +60,9 @@ export async function obterLocalizacaoAproximada(gps: Gps = gpsDoAparelho): Prom
 export async function obterLocalizacaoPrecisa(gps: Gps = gpsDoAparelho): Promise<Coordenadas | "negada" | "indisponivel"> {
   try {
     let permissao = await gps.permissao();
-    if (permissao.status === "undetermined" && permissao.canAskAgain) permissao = await gps.pedirPermissao();
+    // Só a aproximada (ex.: concedida antes, no Explorar): no Android 12+ dá para pedir a troca pela precisa.
+    const soAproximada = permissao.status === "granted" && permissao.android?.accuracy === "coarse";
+    if ((permissao.status === "undetermined" || soAproximada) && permissao.canAskAgain) permissao = await gps.pedirPermissao();
     if (permissao.status !== "granted" || permissao.android?.accuracy === "coarse") return "negada";
     return await gps.posicaoPrecisa();
   } catch {

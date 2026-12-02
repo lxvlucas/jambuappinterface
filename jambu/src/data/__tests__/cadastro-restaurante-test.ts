@@ -86,6 +86,29 @@ describe("criarCadastrador", () => {
     expect(novaChave).toHaveBeenCalledTimes(1);
   });
 
+  test("CRIADO_SEM_GOOGLE também é pronto", async () => {
+    const { api, cadastrador } = montar();
+    api.responder(ROTA, { status: 200, corpo: { situacao: "CRIADO_SEM_GOOGLE", restaurante: resumo("r9", "Aka"), candidatos: [] } });
+
+    expect((await cadastrador.cadastrar(AKA)).tipo).toBe("pronto");
+  });
+
+  test("situação desconhecida sem restaurante é resposta inválida, não lista vazia", async () => {
+    const { api, cadastrador } = montar();
+    api.responder(ROTA, { status: 200, corpo: { situacao: "OUTRA", restaurante: null, candidatos: [] } });
+
+    await expect(cadastrador.cadastrar(AKA)).rejects.toMatchObject({ codigo: "resposta_invalida" });
+  });
+
+  test("manda o nome sem espaços nas pontas", async () => {
+    const { api, cadastrador } = montar();
+    api.responder(ROTA, { status: 200, corpo: { situacao: "CRIADO", restaurante: resumo("r9", "Aka"), candidatos: [] } });
+
+    await cadastrador.cadastrar({ ...AKA, nome: "  Aka  " });
+
+    expect(api.chamadas[0]?.corpo).toEqual(expect.objectContaining({ nome: "Aka" }));
+  });
+
   test("dados diferentes geram chave nova", async () => {
     const { api, cadastrador } = montar();
     api.responder(
@@ -113,10 +136,9 @@ describe("mensagemErroCadastro", () => {
     expect(mensagemErroCadastro(new ErroApi(422, "fora_da_area", "x"))).toBe("O Jambu ainda está só na Grande São Luís.");
   });
 
-  test("limite de cadastros do dia", () => {
-    expect(mensagemErroCadastro(new ErroApi(429, "limite_cadastros", "x"))).toBe(
-      "Você já adicionou 5 restaurantes hoje. Tente de novo amanhã.",
-    );
+  test("limite de cadastros do dia usa o texto da API (o limite é configurável lá)", () => {
+    const texto = "Você já adicionou 7 lugares hoje. Tente de novo amanhã.";
+    expect(mensagemErroCadastro(new ErroApi(429, "limite_cadastros", texto))).toBe(texto);
   });
 
   test("sem rede", () => {

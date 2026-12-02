@@ -28,6 +28,12 @@ describe("formulário de novo restaurante", () => {
     expect(podeAdicionar({ ...formularioInicial("aka"), nome: "   ", pontoGps: GPS })).toBe(false);
   });
 
+  test("nome sem 2 letras ou números não dá para adicionar (a API recusa)", () => {
+    expect(podeAdicionar({ ...formularioInicial("a"), pontoGps: GPS })).toBe(false);
+    expect(podeAdicionar({ ...formularioInicial("!!"), pontoGps: GPS })).toBe(false);
+    expect(podeAdicionar({ ...formularioInicial("Bá"), pontoGps: GPS })).toBe(true);
+  });
+
   test("nome com mais de 150 letras não dá para adicionar", () => {
     expect(podeAdicionar({ ...formularioInicial("aka"), nome: "a".repeat(151), pontoGps: GPS })).toBe(false);
   });

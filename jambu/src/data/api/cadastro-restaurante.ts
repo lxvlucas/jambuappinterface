@@ -20,7 +20,8 @@ export function criarCadastrador(cliente: ClienteApi, novaChave: () => string) {
 
   return {
     /** `distintos`: ids dos parecidos que a pessoa disse não serem o mesmo lugar ("criar mesmo assim"). */
-    async cadastrar(dados: NovoRestaurante, distintos: string[] = []): Promise<ResultadoCadastro> {
+    async cadastrar(pedidoDaTela: NovoRestaurante, distintos: string[] = []): Promise<ResultadoCadastro> {
+      const dados = { ...pedidoDaTela, nome: pedidoDaTela.nome.trim() };
       const assinatura = JSON.stringify(dados);
       if (pedido?.dados !== assinatura) pedido = { dados: assinatura, chave: novaChave() };
       const resposta = await cliente.escrever(
@@ -28,14 +29,17 @@ export function criarCadastrador(cliente: ClienteApi, novaChave: () => string) {
         { metodo: "POST", corpo: { ...dados, distintosConfirmados: distintos }, headers: { "Idempotency-Key": pedido.chave } },
         cadastroRestauranteSchema,
       );
-      if (resposta.restaurante) return { tipo: "pronto", restaurant: restaurantFromResponse(resposta.restaurante) };
-      return {
-        tipo: "parecidos",
-        parecidos: resposta.candidatos.map((c) => ({
-          restaurant: restaurantFromResponse(c.restaurante),
-          distanciaMetros: c.distanciaMetros,
-        })),
-      };
+      if (resposta.situacao === "CONFIRMAR_DUPLICATAS")
+        return {
+          tipo: "parecidos",
+          parecidos: resposta.candidatos.map((c) => ({
+            restaurant: restaurantFromResponse(c.restaurante),
+            distanciaMetros: c.distanciaMetros,
+          })),
+        };
+      // CRIADO, REUTILIZADO ou CRIADO_SEM_GOOGLE: sempre com o restaurante.
+      if (!resposta.restaurante) throw new ErroApi(502, "resposta_invalida", "O servidor respondeu algo inesperado. Tente de novo.");
+      return { tipo: "pronto", restaurant: restaurantFromResponse(resposta.restaurante) };
     },
   };
 }
@@ -46,7 +50,7 @@ export type Cadastrador = ReturnType<typeof criarCadastrador>;
 export function mensagemErroCadastro(erro: unknown): string {
   if (erro instanceof ErroRede) return "Sem conexão. Tente de novo.";
   if (erro instanceof ErroApi && erro.codigo === "fora_da_area") return "O Jambu ainda está só na Grande São Luís.";
-  if (erro instanceof ErroApi && erro.codigo === "limite_cadastros")
-    return "Você já adicionou 5 restaurantes hoje. Tente de novo amanhã.";
+  // O limite por dia é configurável na API, que já manda o texto com o número certo.
+  if (erro instanceof ErroApi && erro.codigo === "limite_cadastros") return erro.message;
   return "Não foi possível adicionar o restaurante. Tente de novo.";
 }

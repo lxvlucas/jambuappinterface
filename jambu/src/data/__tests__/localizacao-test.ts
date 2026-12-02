@@ -43,9 +43,18 @@ describe("localização precisa (Estou no restaurante agora)", () => {
     expect(falso.precisas).toBe(0);
   });
 
-  test("só a aproximada (Android 12+) conta como negada: erraria em ~1 km", async () => {
+  test("só a aproximada (herdada do Explorar): pede a precisa e segue se a pessoa aceitar", async () => {
     const falso = gps({
       permissao: async () => ({ status: "granted", canAskAgain: true, android: { accuracy: "coarse" } }),
+    });
+    await expect(obterLocalizacaoPrecisa(falso)).resolves.toEqual(AQUI);
+    expect(falso.pedidos).toBe(1);
+  });
+
+  test("só a aproximada (Android 12+) depois de pedir conta como negada: erraria em ~1 km", async () => {
+    const falso = gps({
+      permissao: async () => ({ status: "granted", canAskAgain: true, android: { accuracy: "coarse" } }),
+      pedirPermissao: async () => ({ status: "granted", canAskAgain: true, android: { accuracy: "coarse" } }),
     });
     await expect(obterLocalizacaoPrecisa(falso)).resolves.toBe("negada");
   });
