@@ -37,7 +37,13 @@ import { SimilarRestaurantsSheet } from "./similar-restaurants-sheet";
 const margin = 20;
 const OPCOES_TIPO = CATEGORIAS.map((c) => ({ value: c.valor, label: c.rotulo }));
 
-export function NewRestaurantScreen({ termo }: { termo: string }) {
+type Props = {
+  termo: string;
+  /** Veio de uma sugestão do Google Maps: o cadastro vai ligado a esse lugar. */
+  google?: { googlePlaceId: string; tokenSessao: string };
+};
+
+export function NewRestaurantScreen({ termo, google }: Props) {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const { dispatch } = useReviewDraft();
@@ -96,7 +102,7 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
     enviando.current = true;
     setErro(null);
     cadastro.mutate(
-      { dados: { nome: form.nome, categoria: form.categoria, ...ponto }, distintos },
+      { dados: { nome: form.nome, categoria: form.categoria, ...ponto, ...google }, distintos },
       {
         onSuccess: (resultado) => (resultado.tipo === "pronto" ? escolher(resultado.restaurant) : setParecidos(resultado.parecidos)),
         onError: (e) => {

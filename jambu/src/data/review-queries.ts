@@ -3,7 +3,7 @@ import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import type { ReviewDraft } from "@/domain/jambu";
 import { useCliente } from "./auth/auth-provider";
-import { criarCadastrador, type NovoRestaurante } from "./api/cadastro-restaurante";
+import { criarCadastrador, selecionarSugestaoGoogle, type NovoRestaurante, type SelecaoGoogle } from "./api/cadastro-restaurante";
 import { apiUrl } from "./api/config";
 import { buscarRestaurantes, carregarRecentes, termoBuscavel } from "./api/publicar";
 import { carregarRestaurante, feedKeys, mealKeys, restaurantKeys } from "./api/remoto";
@@ -33,26 +33,43 @@ export function useRestaurantPicker() {
 /**
  * Busca de restaurante no servidor. `searching`: o termo já dá para buscar (2 letras ou números); antes disso a
  * tela mostra os recentes. Enquanto a busca nova não chega, os resultados anteriores ficam na tela.
+ * Primeiro o catálogo do Jambu; o Google vem quando não há nada local ou quando a pessoa pede (`verMais`).
  */
 export function useRestaurantSearch(query: string) {
   const cliente = useCliente();
   const [tokenSessao] = useState(randomUUID);
   const termo = useDebounced(query.trim(), ESPERA_BUSCA_MS);
+  // "Ver mais no Google Maps" vale para o termo em que foi pedido; termo novo volta a buscar só no Jambu.
+  const [ampliadoPara, setAmpliadoPara] = useState<string | null>(null);
+  const ampliar = ampliadoPara === termo;
   const busca = useQuery({
-    queryKey: ["review", "search", termo],
-    queryFn: () => buscarRestaurantes(cliente, termo, tokenSessao),
+    queryKey: ["review", "search", termo, ampliar],
+    queryFn: () => buscarRestaurantes(cliente, termo, tokenSessao, ampliar),
     enabled: termoBuscavel(termo),
     placeholderData: keepPreviousData,
     retry: false,
   });
   const searching = termoBuscavel(query);
+  const dados = searching ? busca.data : undefined;
   return {
     searching,
-    results: searching ? (busca.data ?? []) : [],
+    tokenSessao,
+    results: dados?.locais ?? [],
+    google: dados?.google ?? [],
+    atribuicaoGoogle: dados?.atribuicaoGoogle ?? null,
+    podeVerMais: !ampliar && (dados?.podeVerMais ?? false),
+    verMais: () => setAmpliadoPara(termo),
+    ampliando: ampliar && busca.isFetching,
     /** Já há resposta para o termo atual (para dizer "nenhum encontrado" só depois de buscar). */
     settled: searching && termo === query.trim() && busca.isSuccess && !busca.isPlaceholderData,
     isError: searching && busca.isError,
   };
+}
+
+/** Tocar numa sugestão do Google: o restaurante do Jambu (pronto) ou "cadastrar" (lugar novo). */
+export function useSelecaoGoogle() {
+  const cliente = useCliente();
+  return useMutation({ mutationFn: (selecao: SelecaoGoogle) => selecionarSugestaoGoogle(cliente, selecao) });
 }
 
 /**

@@ -1,8 +1,9 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRestaurantPicker, useRestaurantSearch } from "@/data/review-queries";
+import type { SugestaoGoogle } from "@/data/api/publicar";
+import { useRestaurantPicker, useRestaurantSearch, useSelecaoGoogle } from "@/data/review-queries";
 import { useJambuTheme } from "@/design/theme";
 import type { Restaurant } from "@/domain/jambu";
 import { AppText } from "@/ui/app-text";
@@ -41,6 +42,44 @@ function RestaurantRow({ restaurant, onPress }: { restaurant: Restaurant; onPres
         </AppText>
       </View>
       <Icon name="chevron-right" size={20} color={colors.muted} />
+    </PressableScale>
+  );
+}
+
+/** "Aka Sushi, Av. dos Holandeses, São Luís" → título e resto (a descrição é do Google, só para mostrar). */
+function partesDaDescricao(descricao: string): { titulo: string; resto: string } {
+  const virgula = descricao.indexOf(",");
+  return virgula < 0
+    ? { titulo: descricao, resto: "" }
+    : { titulo: descricao.slice(0, virgula).trim(), resto: descricao.slice(virgula + 1).trim() };
+}
+
+/** Sugestão do Google Maps: tocar procura o lugar no Jambu ou abre o cadastro ligado a ele. */
+function GoogleRow({ sugestao, loading, onPress }: { sugestao: SugestaoGoogle; loading: boolean; onPress: () => void }) {
+  const { colors } = useJambuTheme();
+  const { titulo, resto } = partesDaDescricao(sugestao.descricao);
+  return (
+    <PressableScale
+      onPress={onPress}
+      disabled={loading}
+      accessibilityRole="button"
+      accessibilityLabel={sugestao.descricao}
+      accessibilityHint="Escolhe este lugar do Google Maps"
+      accessibilityState={{ busy: loading }}
+      style={styles.row}
+    >
+      <Icon name="map-pin" size={20} color={colors.muted} />
+      <View style={styles.rowText}>
+        <AppText variant="reviewItem" numberOfLines={1}>
+          {titulo}
+        </AppText>
+        {resto ? (
+          <AppText variant="reviewItemMeta" tone="muted" numberOfLines={1}>
+            {resto}
+          </AppText>
+        ) : null}
+      </View>
+      {loading ? <ActivityIndicator size="small" color={colors.muted} /> : <Icon name="chevron-right" size={20} color={colors.muted} />}
     </PressableScale>
   );
 }
@@ -94,6 +133,33 @@ export function RestaurantScreen() {
   const choose = (restaurant: Restaurant) => {
     dispatch({ type: "restaurant", id: restaurant.id });
     setSourceOpen(true);
+  };
+
+  // Sugestão do Google: já no Jambu (ou casou com o Overture) → fotos; lugar novo → "Adicionar restaurante"
+  // ligado ao id do Google, com o nome que a pessoa digitou (o nome do Google não pode virar dado nosso).
+  const selecao = useSelecaoGoogle();
+  const [escolhendo, setEscolhendo] = useState<string | null>(null);
+  const [erroGoogle, setErroGoogle] = useState(false);
+  const chooseGoogle = (sugestao: SugestaoGoogle) => {
+    if (selecao.isPending) return;
+    const termo = query.trim();
+    setErroGoogle(false);
+    setEscolhendo(sugestao.googlePlaceId);
+    selecao.mutate(
+      { googlePlaceId: sugestao.googlePlaceId, tokenSessao: busca.tokenSessao, textoBusca: termo },
+      {
+        onSuccess: (resultado) => {
+          if (resultado.tipo === "pronto") choose(resultado.restaurant);
+          else
+            router.push({
+              pathname: "/review/new-restaurant",
+              params: { nome: termo, googlePlaceId: sugestao.googlePlaceId, tokenSessao: busca.tokenSessao },
+            });
+        },
+        onError: () => setErroGoogle(true),
+        onSettled: () => setEscolhendo(null),
+      },
+    );
   };
 
   return (
@@ -164,6 +230,44 @@ export function RestaurantScreen() {
                 : "Você ainda não avaliou nenhum restaurante. Use a busca para encontrar o seu."}
             </AppText>
           ) : null}
+          {searching && busca.podeVerMais ? (
+            <PressableScale
+              onPress={busca.verMais}
+              accessibilityRole="button"
+              accessibilityLabel="Ver mais no Google Maps"
+              style={styles.more}
+            >
+              <AppText variant="reviewAction" tone="action">
+                Ver mais no Google Maps
+              </AppText>
+            </PressableScale>
+          ) : null}
+          {searching && busca.ampliando ? <ActivityIndicator style={styles.note} color={colors.muted} /> : null}
+          {searching && busca.google.length > 0 ? (
+            <>
+              <AppText variant="reviewSection" style={styles.googleTitle}>
+                Do Google Maps
+              </AppText>
+              {busca.google.map((sugestao) => (
+                <GoogleRow
+                  key={sugestao.googlePlaceId}
+                  sugestao={sugestao}
+                  loading={escolhendo === sugestao.googlePlaceId}
+                  onPress={() => chooseGoogle(sugestao)}
+                />
+              ))}
+              {busca.atribuicaoGoogle ? (
+                <AppText variant="reviewTiny" tone="muted">
+                  {busca.atribuicaoGoogle}
+                </AppText>
+              ) : null}
+              {erroGoogle ? (
+                <AppText variant="reviewError" tone="error" accessibilityLiveRegion="polite">
+                  Não foi possível abrir esse lugar. Tente de novo.
+                </AppText>
+              ) : null}
+            </>
+          ) : null}
           {searching && busca.settled ? (
             <AddRestaurantRow
               termo={query.trim()}
@@ -197,6 +301,8 @@ const styles = StyleSheet.create({
   row: { height: 64, flexDirection: "row", alignItems: "center", gap: 20 },
   rowText: { flex: 1, gap: 2 },
   note: { paddingVertical: 12 },
+  more: { minHeight: 48, justifyContent: "center" },
+  googleTitle: { marginTop: 12 },
   add: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, marginTop: 8 },
   addIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 });
