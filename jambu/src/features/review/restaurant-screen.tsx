@@ -45,6 +45,36 @@ function RestaurantRow({ restaurant, onPress }: { restaurant: Restaurant; onPres
   );
 }
 
+/**
+ * Figma 08 · A: não achou → cria o restaurante e segue com a avaliação. Aparece depois de cada busca, com ou sem
+ * resultados (o lugar da pessoa pode não ser nenhum dos parecidos).
+ */
+function AddRestaurantRow({ termo, onPress }: { termo: string; onPress: () => void }) {
+  const { colors } = useJambuTheme();
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Adicionar “${termo}”`}
+      accessibilityHint="Cria o restaurante e segue com a avaliação"
+      style={[styles.add, { backgroundColor: colors.surface }]}
+    >
+      <View style={[styles.addIcon, { backgroundColor: colors.action }]}>
+        <Icon name="plus" size={20} color={colors.onAction} />
+      </View>
+      <View style={styles.rowText}>
+        <AppText variant="reviewItem" numberOfLines={1}>
+          {`Adicionar “${termo}”`}
+        </AppText>
+        <AppText variant="reviewItemMeta" tone="muted" numberOfLines={2}>
+          Não achou? Crie o restaurante e siga com a avaliação.
+        </AppText>
+      </View>
+      <Icon name="chevron-right" size={20} color={colors.muted} />
+    </PressableScale>
+  );
+}
+
 /** Passo 1 da avaliação: "Onde foi essa experiência?". Escolher o restaurante leva às fotos. */
 export function RestaurantScreen() {
   const { colors } = useJambuTheme();
@@ -134,6 +164,12 @@ export function RestaurantScreen() {
                 : "Você ainda não avaliou nenhum restaurante. Use a busca para encontrar o seu."}
             </AppText>
           ) : null}
+          {searching && busca.settled ? (
+            <AddRestaurantRow
+              termo={query.trim()}
+              onPress={() => router.push({ pathname: "/review/new-restaurant", params: { nome: query.trim() } })}
+            />
+          ) : null}
         </Enter>
       </ScrollView>
       <PhotoSourceSheet visible={sourceOpen} onClose={closeSource} onLeave={closeSource} />
@@ -161,4 +197,6 @@ const styles = StyleSheet.create({
   row: { height: 64, flexDirection: "row", alignItems: "center", gap: 20 },
   rowText: { flex: 1, gap: 2 },
   note: { paddingVertical: 12 },
+  add: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, marginTop: 8 },
+  addIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 });

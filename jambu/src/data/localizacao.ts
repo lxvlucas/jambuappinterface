@@ -55,16 +55,28 @@ export async function obterLocalizacaoAproximada(gps: Gps = gpsDoAparelho): Prom
 
 /**
  * Onde o aparelho está agora, com precisão de ~10 m. "negada": sem permissão ou só a aproximada (erraria o
- * restaurante em ~1 km); "indisponivel": GPS desligado ou falhou. Nunca lança.
+ * restaurante em ~1 km); "indisponivel": GPS desligado, falhou ou demorou mais que `limiteMs` (dentro de prédio o
+ * GPS preciso pode não responder nunca). Nunca lança.
  */
-export async function obterLocalizacaoPrecisa(gps: Gps = gpsDoAparelho): Promise<Coordenadas | "negada" | "indisponivel"> {
+export async function obterLocalizacaoPrecisa(
+  gps: Gps = gpsDoAparelho,
+  limiteMs = 15_000,
+): Promise<Coordenadas | "negada" | "indisponivel"> {
   try {
     let permissao = await gps.permissao();
     // Só a aproximada (ex.: concedida antes, no Explorar): no Android 12+ dá para pedir a troca pela precisa.
     const soAproximada = permissao.status === "granted" && permissao.android?.accuracy === "coarse";
     if ((permissao.status === "undetermined" || soAproximada) && permissao.canAskAgain) permissao = await gps.pedirPermissao();
     if (permissao.status !== "granted" || permissao.android?.accuracy === "coarse") return "negada";
-    return await gps.posicaoPrecisa();
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    const demorou = new Promise<"indisponivel">((resolve) => {
+      relogio = setTimeout(() => resolve("indisponivel"), limiteMs);
+    });
+    try {
+      return await Promise.race([gps.posicaoPrecisa(), demorou]);
+    } finally {
+      clearTimeout(relogio);
+    }
   } catch {
     return "indisponivel";
   }

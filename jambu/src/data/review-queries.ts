@@ -3,6 +3,7 @@ import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import type { ReviewDraft } from "@/domain/jambu";
 import { useCliente } from "./auth/auth-provider";
+import { criarCadastrador, type NovoRestaurante } from "./api/cadastro-restaurante";
 import { apiUrl } from "./api/config";
 import { buscarRestaurantes, carregarRecentes, termoBuscavel } from "./api/publicar";
 import { carregarRestaurante, feedKeys, mealKeys, restaurantKeys } from "./api/remoto";
@@ -52,6 +53,24 @@ export function useRestaurantSearch(query: string) {
     settled: searching && termo === query.trim() && busca.isSuccess && !busca.isPlaceholderData,
     isError: searching && busca.isError,
   };
+}
+
+/**
+ * "Adicionar e continuar" (tela Adicionar restaurante). Um cadastrador por tela: a mesma Idempotency-Key vale para
+ * as novas tentativas e para o "criar mesmo assim", e só muda se nome, ponto ou tipo mudarem.
+ * Restaurante pronto: a busca volta a consultar o servidor (ele já aparece para a próxima avaliação).
+ */
+export function useCadastroRestaurante() {
+  const cliente = useCliente();
+  const client = useQueryClient();
+  const [cadastrador] = useState(() => criarCadastrador(cliente, randomUUID));
+  return useMutation({
+    mutationFn: ({ dados, distintos }: { dados: NovoRestaurante; distintos?: string[] }) =>
+      cadastrador.cadastrar(dados, distintos),
+    onSuccess: (resultado) => {
+      if (resultado.tipo === "pronto") void client.invalidateQueries({ queryKey: ["review", "search"] });
+    },
+  });
 }
 
 /** O restaurante escolhido no rascunho (cabeçalho e resumo da avaliação). */
