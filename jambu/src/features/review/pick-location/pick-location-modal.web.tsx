@@ -1,4 +1,4 @@
-// No site não há mapa (o MapLibre do app é nativo): fica a orientação de usar o GPS.
+// No site não há mapa (o Google Maps do app é nativo): fica a orientação de usar o GPS.
 import { Modal, StyleSheet, View } from "react-native";
 import { space, radius } from "@/design/tokens";
 import { useJambuTheme } from "@/design/theme";

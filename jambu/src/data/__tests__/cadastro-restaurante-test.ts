@@ -1,5 +1,10 @@
 import { criarCliente } from "@/data/api/cliente";
-import { criarCadastrador, mensagemErroCadastro, type NovoRestaurante } from "@/data/api/cadastro-restaurante";
+import {
+  criarCadastrador,
+  mensagemErroCadastro,
+  selecionarSugestaoGoogle,
+  type NovoRestaurante,
+} from "@/data/api/cadastro-restaurante";
 import { ErroApi, ErroRede } from "@/data/api/http";
 import { criarFetchFalso } from "@/data/auth/__tests__/fake-api";
 
@@ -18,6 +23,13 @@ function montar() {
 const resumo = (id: string, nome: string, bairro: string | null = "Renascença") => ({
   id, nome, bairro, endereco: null, latitude: -2.5, longitude: -44.3, categoria: "RESTAURANTE",
   origem: "USUARIO", situacao: "PROVISORIO", googlePlaceId: null, overtureId: null, atribuicaoCatalogo: null, versao: 0,
+});
+
+const restaurante = (id: string, nome: string) => ({
+  id, googlePlaceId: "gp1", nome, bairro: "Calhau", endereco: null, dadosExternosDisponiveis: false, origem: "OVERTURE",
+  googleMapsUri: null, atribuicoes: [], atribuicaoGoogleMaps: null, notaMedia: null, quantidadeAvaliacoes: 0,
+  quantidadePratos: 0, situacao: "PROVISORIO", latitude: -2.5, longitude: -44.3, categoria: "RESTAURANTE",
+  overtureId: null, atribuicaoCatalogo: null, versao: 0, ultimaAvaliacaoEm: null, salvoPorMim: false,
 });
 
 const AKA: NovoRestaurante = { nome: "Aka", latitude: -2.5, longitude: -44.3, categoria: "RESTAURANTE" };
@@ -128,6 +140,64 @@ describe("criarCadastrador", () => {
     await cadastrador.cadastrar({ ...AKA, nome: "Aka Bistrô" });
 
     expect(api.chamadas[1]?.headers["Idempotency-Key"]).toBe("k2");
+  });
+});
+
+describe("cadastro ligado a uma sugestão do Google", () => {
+  test("manda o placeId e o token da busca (a API valida e guarda só o id)", async () => {
+    const { api, cadastrador } = montar();
+    api.responder(ROTA, { status: 200, corpo: { situacao: "CRIADO", restaurante: resumo("r9", "Aka"), candidatos: [] } });
+
+    await cadastrador.cadastrar({ ...AKA, googlePlaceId: "gp1", tokenSessao: "s1" });
+
+    expect(api.chamadas[0]?.corpo).toEqual(expect.objectContaining({ googlePlaceId: "gp1", tokenSessao: "s1" }));
+  });
+
+  test("outro lugar do Google é outro pedido: chave nova", async () => {
+    const { api, cadastrador } = montar();
+    const criado = { status: 200, corpo: { situacao: "CRIADO", restaurante: resumo("r9", "Aka"), candidatos: [] } };
+    api.responder(ROTA, criado, criado);
+
+    await cadastrador.cadastrar({ ...AKA, googlePlaceId: "gp1", tokenSessao: "s1" });
+    await cadastrador.cadastrar({ ...AKA, googlePlaceId: "gp2", tokenSessao: "s1" });
+
+    expect(api.chamadas.map((c) => c.headers["Idempotency-Key"])).toEqual(["k1", "k2"]);
+  });
+});
+
+describe("selecionarSugestaoGoogle", () => {
+  const SEL = "POST /api/restaurantes/selecoes";
+  const sugestao = { googlePlaceId: "gp1", tokenSessao: "s1", textoBusca: "aka" };
+
+  function cliente() {
+    const api = criarFetchFalso(API);
+    const sessao = { tokenDeAcesso: async () => "T", descartarAcesso: () => {} };
+    return { api, cliente: criarCliente({ apiUrl: API, fetch: api.fetch, sessao, esperar: async () => {} }) };
+  }
+
+  test("lugar que já existe no Jambu (ou casou com o Overture): pronto", async () => {
+    const { api, cliente: c } = cliente();
+    api.responder(SEL, { status: 200, corpo: restaurante("r7", "Aka Sushi") });
+
+    await expect(selecionarSugestaoGoogle(c, sugestao)).resolves.toEqual({
+      tipo: "pronto",
+      restaurant: expect.objectContaining({ id: "r7", name: "Aka Sushi" }),
+    });
+    expect(api.chamadas[0]?.corpo).toEqual({ googlePlaceId: "gp1", tokenSessao: "s1", textoBusca: "aka" });
+  });
+
+  test("lugar novo: a pessoa precisa cadastrar (422 cadastro_necessario)", async () => {
+    const { api, cliente: c } = cliente();
+    api.responder(SEL, { status: 422, corpo: { status: 422, codigo: "cadastro_necessario", detail: "Informe nome…" } });
+
+    await expect(selecionarSugestaoGoogle(c, sugestao)).resolves.toEqual({ tipo: "cadastrar" });
+  });
+
+  test("outro erro continua erro", async () => {
+    const { api, cliente: c } = cliente();
+    api.responder(SEL, { status: 500, corpo: { status: 500, codigo: "erro_interno", detail: "x" } });
+
+    await expect(selecionarSugestaoGoogle(c, sugestao)).rejects.toMatchObject({ codigo: "erro_interno" });
   });
 });
 

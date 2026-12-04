@@ -23,11 +23,38 @@ const normalizar = (texto: string) =>
 export const termoBuscavel = (termo: string) => normalizar(termo).length >= 2;
 
 /** Busca no catálogo do Jambu (sem a ampliação pelo Google). `tokenSessao`: um por abertura do seletor. */
-export async function buscarRestaurantes(cliente: ClienteApi, termo: string, tokenSessao: string): Promise<Restaurant[]> {
-  if (!termoBuscavel(termo)) return [];
-  const caminho = `/api/restaurantes?termo=${encodeURIComponent(termo.trim())}&tokenSessao=${encodeURIComponent(tokenSessao)}`;
+/** Sugestão do Google (Places): só o id é guardado pela API; a descrição é para mostrar e não vira dado nosso. */
+export type SugestaoGoogle = { googlePlaceId: string; descricao: string };
+export type ResultadoBusca = {
+  locais: Restaurant[];
+  google: SugestaoGoogle[];
+  /** Texto de atribuição exigido pelo Google quando há sugestões dele. */
+  atribuicaoGoogle: string | null;
+  /** Há lugares locais e o Google ainda não foi consultado: "Ver mais no Google Maps" repete com `ampliar`. */
+  podeVerMais: boolean;
+};
+
+/**
+ * Busca: primeiro o catálogo do Jambu (Overture + cadastros); sem nada local, a API já consulta o Google.
+ * Com locais, o Google só entra quando a pessoa pede (`ampliar`).
+ */
+export async function buscarRestaurantes(
+  cliente: ClienteApi,
+  termo: string,
+  tokenSessao: string,
+  ampliar = false,
+): Promise<ResultadoBusca> {
+  if (!termoBuscavel(termo)) return { locais: [], google: [], atribuicaoGoogle: null, podeVerMais: false };
+  const caminho =
+    `/api/restaurantes?termo=${encodeURIComponent(termo.trim())}&tokenSessao=${encodeURIComponent(tokenSessao)}` +
+    (ampliar ? "&ampliar=true" : "");
   const resposta = await cliente.ler(caminho, sugestoesSchema);
-  return resposta.locais.map(restaurantFromResponse);
+  return {
+    locais: resposta.locais.map(restaurantFromResponse),
+    google: resposta.itens.map((i) => ({ googlePlaceId: i.googlePlaceId, descricao: i.descricao })),
+    atribuicaoGoogle: resposta.itens.length > 0 ? resposta.atribuicaoGoogleMaps : null,
+    podeVerMais: resposta.podeVerMais,
+  };
 }
 
 /** Restaurantes dos meus últimos posts, do mais recente ao mais antigo, sem repetir (até 5). */

@@ -8,10 +8,19 @@ import type { ClienteApi } from "./cliente";
 import { ErroApi, ErroRede } from "./http";
 import { restaurantFromResponse } from "./mappers";
 import type { components } from "./schema";
-import { cadastroRestauranteSchema } from "./schemas";
+import { cadastroRestauranteSchema, restauranteSchema } from "./schemas";
 
 export type Categoria = components["schemas"]["CadastroRestauranteRequest"]["categoria"];
-export type NovoRestaurante = { nome: string; latitude: number; longitude: number; categoria: Categoria };
+export type NovoRestaurante = {
+  nome: string;
+  latitude: number;
+  longitude: number;
+  categoria: Categoria;
+  /** Veio de uma sugestão do Google: a API confere o id e guarda só ele (nome e ponto continuam da pessoa). */
+  googlePlaceId?: string;
+  /** Token da busca em que a sugestão apareceu (o mesmo da sessão de busca). */
+  tokenSessao?: string;
+};
 export type Parecido = { restaurant: Restaurant; distanciaMetros: number };
 export type ResultadoCadastro = { tipo: "pronto"; restaurant: Restaurant } | { tipo: "parecidos"; parecidos: Parecido[] };
 
@@ -45,6 +54,27 @@ export function criarCadastrador(cliente: ClienteApi, novaChave: () => string) {
 }
 
 export type Cadastrador = ReturnType<typeof criarCadastrador>;
+
+export type SelecaoGoogle = { googlePlaceId: string; tokenSessao: string; textoBusca: string };
+export type ResultadoSelecao = { tipo: "pronto"; restaurant: Restaurant } | { tipo: "cadastrar" };
+
+/**
+ * Tocar numa sugestão do Google: se o lugar já está no Jambu (ou casa com o Overture), a API devolve o restaurante;
+ * se é novo, responde 422 `cadastro_necessario` e a pessoa segue para "Adicionar restaurante" ligado a esse id.
+ */
+export async function selecionarSugestaoGoogle(cliente: ClienteApi, selecao: SelecaoGoogle): Promise<ResultadoSelecao> {
+  try {
+    const resposta = await cliente.escrever(
+      "/api/restaurantes/selecoes",
+      { metodo: "POST", corpo: { ...selecao, textoBusca: selecao.textoBusca.trim().slice(0, 100) } },
+      restauranteSchema,
+    );
+    return { tipo: "pronto", restaurant: restaurantFromResponse(resposta) };
+  } catch (erro) {
+    if (erro instanceof ErroApi && erro.codigo === "cadastro_necessario") return { tipo: "cadastrar" };
+    throw erro;
+  }
+}
 
 /** Texto curto para mostrar abaixo do botão; o formulário continua preenchido. */
 export function mensagemErroCadastro(erro: unknown): string {

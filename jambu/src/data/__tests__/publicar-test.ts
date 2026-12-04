@@ -68,10 +68,37 @@ describe("publicar · busca do restaurante", () => {
       corpo: { locais: [resumo("r1", "Café do Porto"), resumo("r2", "Café da Ilha", null)], itens: [], estadoExterno: "TERMO_CURTO",
         podeVerMais: false, podeAdicionar: true, tokenSessao: "s1", atribuicaoGoogleMaps: null },
     });
-    await expect(buscarRestaurantes(cliente, "café do", "s1")).resolves.toEqual([
-      { id: "r1", name: "Café do Porto", category: "Restaurante", location: "Cohajap" },
-      { id: "r2", name: "Café da Ilha", category: "Restaurante", location: "Rua 7, São Luís" },
-    ]);
+    await expect(buscarRestaurantes(cliente, "café do", "s1")).resolves.toEqual({
+      locais: [
+        { id: "r1", name: "Café do Porto", category: "Restaurante", location: "Cohajap" },
+        { id: "r2", name: "Café da Ilha", category: "Restaurante", location: "Rua 7, São Luís" },
+      ],
+      google: [],
+      atribuicaoGoogle: null,
+      podeVerMais: false,
+    });
+  });
+
+  it("traz as sugestões do Google à parte, com a atribuição, e amplia quando pedido", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1&ampliar=true", {
+      status: 200,
+      corpo: {
+        locais: [],
+        itens: [{ descricao: "Aka Sushi, Av. dos Holandeses, São Luís", googlePlaceId: "gp1" }],
+        estadoExterno: "DISPONIVEL",
+        podeVerMais: false,
+        podeAdicionar: true,
+        tokenSessao: "s1",
+        atribuicaoGoogleMaps: "Google Maps",
+      },
+    });
+    await expect(buscarRestaurantes(cliente, "aka", "s1", true)).resolves.toEqual({
+      locais: [],
+      google: [{ googlePlaceId: "gp1", descricao: "Aka Sushi, Av. dos Holandeses, São Luís" }],
+      atribuicaoGoogle: "Google Maps",
+      podeVerMais: false,
+    });
   });
 
   it("recentes: restaurantes dos meus últimos posts, sem repetir, até 5", async () => {

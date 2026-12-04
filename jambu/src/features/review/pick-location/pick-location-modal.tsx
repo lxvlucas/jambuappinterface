@@ -1,10 +1,10 @@
 // "Onde fica?" (Figma, seção 08, frame C): a pessoa arrasta o mapa até o restaurante; o pino fica
-// fixo no centro e "Confirmar local" envia o centro. Mapa do OpenStreetMap (OpenFreeMap) via MapLibre,
-// sem chave. Só roda em build nativo (APK/dev build), não no Expo Go.
+// fixo no centro e "Confirmar local" envia o centro. Google Maps (react-native-maps); a chave entra no
+// build pelo app.config.ts. O mapa só aparece em build nativo com a chave (APK do EAS).
 // A posição da pessoa só move o mapa: não é guardada nem logada.
-import { Camera, Map, type CameraRef } from "@maplibre/maplibre-react-native";
 import { useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
+import MapView, { PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { obterLocalizacaoPrecisa } from "@/data/localizacao";
 import { minTarget, radius, space } from "@/design/tokens";
@@ -14,7 +14,7 @@ import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { ReviewHeader } from "../review-header";
-import { ESTILO_MAPA, podeConfirmar, pontoDoCentro, visaoInicial, ZOOM_RESTAURANTE } from "./map-view-state";
+import { DELTA_RESTAURANTE, podeConfirmar, pontoDaRegiao, regiaoInicial } from "./map-view-state";
 
 export type PickLocationModalProps = {
   visible: boolean;
@@ -38,9 +38,9 @@ export function PickLocationModal({ visible, onClose, ...props }: PickLocationMo
 function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLocationModalProps, "visible">) {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
-  const camera = useRef<CameraRef>(null);
-  const [visao] = useState(() => visaoInicial(inicial));
-  const centro = useRef<Ponto>(pontoDoCentro(visao.center));
+  const mapa = useRef<MapView>(null);
+  const [regiao] = useState(() => regiaoInicial(inicial));
+  const centro = useRef<Ponto>(pontoDaRegiao(regiao));
   const [buscando, setBuscando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   // Sem ponto inicial, "Confirmar local" espera a pessoa mover o mapa (ou usar o GPS): o centro de São Luís
@@ -60,28 +60,29 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
     if (resultado === "indisponivel") return setAviso("Não deu para achar sua localização. Arraste o mapa até o restaurante.");
     centro.current = resultado;
     setMoveu(true);
-    camera.current?.flyTo({ center: [resultado.longitude, resultado.latitude], zoom: ZOOM_RESTAURANTE, duration: 800 });
+    mapa.current?.animateToRegion({ ...resultado, latitudeDelta: DELTA_RESTAURANTE, longitudeDelta: DELTA_RESTAURANTE }, 800);
   }
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <ReviewHeader title={nome ? `Onde fica o ${nome}?` : "Onde fica o restaurante?"} titleVariant="reviewStep" closeLabel="Fechar o mapa" onClose={onClose} />
       <View style={styles.fill}>
-        <Map
+        <MapView
+          ref={mapa}
           style={styles.fill}
-          mapStyle={ESTILO_MAPA}
-          attribution
-          onRegionDidChange={(e) => {
-            centro.current = pontoDoCentro(e.nativeEvent.center);
-            if (e.nativeEvent.userInteraction) {
+          provider={PROVIDER_GOOGLE}
+          initialRegion={regiao}
+          toolbarEnabled={false}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          onRegionChangeComplete={(nova, detalhes) => {
+            centro.current = pontoDaRegiao(nova);
+            if (detalhes.isGesture) {
               arrastouDuranteGps.current = true;
               setMoveu(true);
             }
           }}
-          onDidFailLoadingMap={() => setAviso("O mapa não carregou. Confira a internet e tente de novo.")}
-        >
-          <Camera ref={camera} initialViewState={visao} />
-        </Map>
+        />
         {/* Pino desenhado por cima: a ponta fica no centro do mapa. */}
         <View pointerEvents="none" style={styles.pinLayer}>
           <View style={styles.pin}>
