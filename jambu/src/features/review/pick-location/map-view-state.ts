@@ -1,24 +1,24 @@
-// Câmera do mapa "Onde fica?" (Figma, seção 08, frame C), sem React.
-// O MapLibre trabalha com [longitude, latitude]; o app, com { latitude, longitude }.
+// Região do mapa "Onde fica?" (Figma, seção 08, frame C), sem React. Google Maps (react-native-maps):
+// o mapa trabalha com região (centro + quanto mostra em graus); o app, com o ponto { latitude, longitude }.
 import type { Ponto } from "@/features/review/new-restaurant-form";
 
-/** Estilo vetorial gratuito do OpenFreeMap (dados do OpenStreetMap; sem chave). A atribuição vem no estilo. */
-export const ESTILO_MAPA = "https://tiles.openfreemap.org/styles/liberty";
-export const ZOOM_RESTAURANTE = 17;
-export const ZOOM_CIDADE = 13;
+/** ~500 m de altura na tela: dá para ver a quadra do restaurante. */
+export const DELTA_RESTAURANTE = 0.005;
+/** ~9 km: a ilha de São Luís inteira, para a pessoa achar o bairro. */
+export const DELTA_CIDADE = 0.08;
 
 /** Sem ponto ainda: centro de São Luís. */
 const SAO_LUIS: Ponto = { latitude: -2.5307, longitude: -44.3068 };
 
-export type VisaoMapa = { center: [number, number]; zoom: number };
+export type RegiaoMapa = Ponto & { latitudeDelta: number; longitudeDelta: number };
 
-export function visaoInicial(ponto: Ponto | null): VisaoMapa {
-  const alvo = ponto ?? SAO_LUIS;
-  return { center: [alvo.longitude, alvo.latitude], zoom: ponto ? ZOOM_RESTAURANTE : ZOOM_CIDADE };
+export function regiaoInicial(ponto: Ponto | null): RegiaoMapa {
+  const delta = ponto ? DELTA_RESTAURANTE : DELTA_CIDADE;
+  return { ...(ponto ?? SAO_LUIS), latitudeDelta: delta, longitudeDelta: delta };
 }
 
-export function pontoDoCentro(center: readonly [number, number]): Ponto {
-  return { latitude: center[1], longitude: center[0] };
+export function pontoDaRegiao(regiao: RegiaoMapa): Ponto {
+  return { latitude: regiao.latitude, longitude: regiao.longitude };
 }
 
 /** Sem ponto inicial o mapa abre no centro de São Luís: só confirma depois que a pessoa o move (ou usa o GPS). */
