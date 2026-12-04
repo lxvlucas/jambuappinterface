@@ -44,6 +44,13 @@ export function semPermissaoDeGps(f: FormularioRestaurante): FormularioRestauran
   return { ...f, estouNoLocal: false };
 }
 
+/** Texto curto abaixo da caixa quando ela desmarca sozinha (a pessoa entende por que o mapa apareceu). */
+export function avisoSemGps(motivo: "negada" | "indisponivel"): string {
+  return motivo === "negada"
+    ? "Sem permissão de localização. Marque o lugar no mapa."
+    : "Não deu para achar sua localização. Marque o lugar no mapa.";
+}
+
 const km = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** "a 80 m" / "a 1,2 km" (aviso de parecidos perto). */

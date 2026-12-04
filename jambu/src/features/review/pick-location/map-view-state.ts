@@ -20,3 +20,8 @@ export function visaoInicial(ponto: Ponto | null): VisaoMapa {
 export function pontoDoCentro(center: readonly [number, number]): Ponto {
   return { latitude: center[1], longitude: center[0] };
 }
+
+/** Sem ponto inicial o mapa abre no centro de São Luís: só confirma depois que a pessoa o move (ou usa o GPS). */
+export function podeConfirmar(inicial: Ponto | null, moveu: boolean): boolean {
+  return inicial !== null || moveu;
+}
