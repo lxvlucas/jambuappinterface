@@ -4,16 +4,16 @@
 // A posição da pessoa só move o mapa: não é guardada nem logada.
 import { Camera, Map, type CameraRef } from "@maplibre/maplibre-react-native";
 import { useRef, useState } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { obterLocalizacaoPrecisa } from "@/data/localizacao";
-import { radius, space } from "@/design/tokens";
+import { minTarget, radius, space } from "@/design/tokens";
 import { useJambuTheme } from "@/design/theme";
 import type { Ponto } from "@/features/review/new-restaurant-form";
 import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
-import { CloseButton } from "@/ui/close-button";
 import { Icon } from "@/ui/icon";
+import { ReviewHeader } from "../review-header";
 import { ESTILO_MAPA, pontoDoCentro, visaoInicial, ZOOM_RESTAURANTE } from "./map-view-state";
 
 export type PickLocationModalProps = {
@@ -57,6 +57,7 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
+      <ReviewHeader title={`Onde fica o ${nome}?`} titleVariant="reviewStep" closeLabel="Fechar o mapa" onClose={onClose} />
       <View style={styles.fill}>
         <Map
           style={styles.fill}
@@ -74,16 +75,13 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
             <Icon name="map-pin" size={PINO} color={colors.action} />
           </View>
         </View>
-        <View style={[styles.top, { top: insets.top + space[12] }]}>
-          <CloseButton onPress={onClose} />
-          <View style={[styles.hint, { backgroundColor: colors.glass.android }]}>
-            <AppText variant="reviewLabel">Arraste o mapa até o restaurante</AppText>
-          </View>
+        <View pointerEvents="none" style={[styles.hint, { backgroundColor: colors.glass.android }]}>
+          <AppText variant="reviewTiny">Arraste o mapa até o restaurante</AppText>
         </View>
       </View>
 
-      <View style={[styles.panel, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[16] }]}>
-        <AppText variant="reviewRestaurant" numberOfLines={1}>
+      <View style={[styles.panel, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[8] }]}>
+        <AppText variant="reviewHeader" numberOfLines={1}>
           {nome}
         </AppText>
         <AppText variant="reviewHint" tone="muted">
@@ -94,15 +92,18 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
             {aviso}
           </AppText>
         ) : null}
-        <Button
-          label="Usar minha localização atual"
-          variant="outline"
-          loading={buscando}
-          icon={<Icon name="location" size={18} color={colors.ink} />}
+        <Button label="Confirmar local" onPress={() => onConfirm(centro.current)} style={styles.confirm} />
+        <Pressable
           onPress={usarMinhaLocalizacao}
-          style={styles.action}
-        />
-        <Button label="Confirmar local" onPress={() => onConfirm(centro.current)} />
+          disabled={buscando}
+          accessibilityRole="button"
+          accessibilityState={{ busy: buscando }}
+          style={styles.link}
+        >
+          <AppText variant="reviewAction" tone="action">
+            {buscando ? "Buscando sua localização…" : "Usar minha localização atual"}
+          </AppText>
+        </Pressable>
       </View>
     </View>
   );
@@ -113,8 +114,8 @@ const styles = StyleSheet.create({
   pinLayer: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   // Sobe meio pino: a ponta de baixo do ícone marca o centro.
   pin: { transform: [{ translateY: -PINO / 2 }] },
-  top: { position: "absolute", left: space[16], right: space[16], flexDirection: "row", alignItems: "center", gap: space[12] },
-  hint: { flexShrink: 1, paddingHorizontal: space[12], paddingVertical: space[8], borderRadius: radius.full },
-  panel: { paddingHorizontal: space[20], paddingTop: space[20], gap: space[8], borderTopLeftRadius: radius[24], borderTopRightRadius: radius[24], marginTop: -radius[24] },
-  action: { marginTop: space[8] },
+  hint: { position: "absolute", top: space[12], alignSelf: "center", paddingHorizontal: space[12], paddingVertical: space[6], borderRadius: radius.full },
+  panel: { paddingHorizontal: space[20], paddingTop: space[20], gap: space[4], borderTopLeftRadius: radius[24], borderTopRightRadius: radius[24], marginTop: -radius[24] },
+  confirm: { marginTop: space[12] },
+  link: { minHeight: minTarget, alignItems: "center", justifyContent: "center" },
 });
