@@ -14,7 +14,7 @@ import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { ReviewHeader } from "../review-header";
-import { ESTILO_MAPA, pontoDoCentro, visaoInicial, ZOOM_RESTAURANTE } from "./map-view-state";
+import { ESTILO_MAPA, podeConfirmar, pontoDoCentro, visaoInicial, ZOOM_RESTAURANTE } from "./map-view-state";
 
 export type PickLocationModalProps = {
   visible: boolean;
@@ -43,21 +43,29 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
   const centro = useRef<Ponto>(pontoDoCentro(visao.center));
   const [buscando, setBuscando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Sem ponto inicial, "Confirmar local" espera a pessoa mover o mapa (ou usar o GPS): o centro de São Luís
+  // não é um lugar escolhido.
+  const [moveu, setMoveu] = useState(false);
+  // A pessoa arrastou enquanto o GPS respondia: vale o arraste, não a posição que chegou depois.
+  const arrastouDuranteGps = useRef(false);
 
   async function usarMinhaLocalizacao() {
     setAviso(null);
     setBuscando(true);
+    arrastouDuranteGps.current = false;
     const resultado = await obterLocalizacaoPrecisa();
     setBuscando(false);
+    if (arrastouDuranteGps.current) return;
     if (resultado === "negada") return setAviso("Sem permissão de localização. Arraste o mapa até o restaurante.");
     if (resultado === "indisponivel") return setAviso("Não deu para achar sua localização. Arraste o mapa até o restaurante.");
     centro.current = resultado;
+    setMoveu(true);
     camera.current?.flyTo({ center: [resultado.longitude, resultado.latitude], zoom: ZOOM_RESTAURANTE, duration: 800 });
   }
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
-      <ReviewHeader title={`Onde fica o ${nome}?`} titleVariant="reviewStep" closeLabel="Fechar o mapa" onClose={onClose} />
+      <ReviewHeader title={nome ? `Onde fica o ${nome}?` : "Onde fica o restaurante?"} titleVariant="reviewStep" closeLabel="Fechar o mapa" onClose={onClose} />
       <View style={styles.fill}>
         <Map
           style={styles.fill}
@@ -65,7 +73,12 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
           attribution
           onRegionDidChange={(e) => {
             centro.current = pontoDoCentro(e.nativeEvent.center);
+            if (e.nativeEvent.userInteraction) {
+              arrastouDuranteGps.current = true;
+              setMoveu(true);
+            }
           }}
+          onDidFailLoadingMap={() => setAviso("O mapa não carregou. Confira a internet e tente de novo.")}
         >
           <Camera ref={camera} initialViewState={visao} />
         </Map>
@@ -92,7 +105,12 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
             {aviso}
           </AppText>
         ) : null}
-        <Button label="Confirmar local" onPress={() => onConfirm(centro.current)} style={styles.confirm} />
+        <Button
+          label="Confirmar local"
+          disabled={!podeConfirmar(inicial, moveu)}
+          onPress={() => onConfirm(centro.current)}
+          style={styles.confirm}
+        />
         <Pressable
           onPress={usarMinhaLocalizacao}
           disabled={buscando}

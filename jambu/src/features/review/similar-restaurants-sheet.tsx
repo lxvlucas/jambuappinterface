@@ -35,7 +35,9 @@ export function SimilarRestaurantsSheet({ parecidos, nome, creating, onChoose, o
           <PressableScale
             key={restaurant.id}
             onPress={() => onChoose(restaurant)}
+            disabled={creating}
             accessibilityRole="button"
+            accessibilityState={{ disabled: creating }}
             accessibilityLabel={`${restaurant.name}, ${meta}`}
             accessibilityHint="Usa este restaurante na avaliação"
             style={styles.row}

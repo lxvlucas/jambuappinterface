@@ -67,4 +67,9 @@ describe("localização precisa (Estou no restaurante agora)", () => {
     });
     await expect(obterLocalizacaoPrecisa(falso)).resolves.toBe("indisponivel");
   });
+
+  test("GPS que demora mais que o limite conta como indisponível (não gira para sempre)", async () => {
+    const falso = gps({ posicaoPrecisa: () => new Promise(() => {}) });
+    await expect(obterLocalizacaoPrecisa(falso, 20)).resolves.toBe("indisponivel");
+  });
 });

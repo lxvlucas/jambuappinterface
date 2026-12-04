@@ -1,7 +1,7 @@
 // Figma 08 · B e B2: "Adicionar restaurante". Nome (o que a pessoa buscou), onde fica (GPS ou mapa) e tipo.
 // "Adicionar e continuar" cria o restaurante (ou mostra os parecidos, frame D) e segue para as fotos.
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,6 +9,7 @@ import { mensagemErroCadastro, type Parecido } from "@/data/api/cadastro-restaur
 import { obterLocalizacaoPrecisa } from "@/data/localizacao";
 import { useCadastroRestaurante } from "@/data/review-queries";
 import { useJambuTheme } from "@/design/theme";
+import { minTarget } from "@/design/tokens";
 import type { Restaurant } from "@/domain/jambu";
 import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
@@ -18,6 +19,7 @@ import { Icon } from "@/ui/icon";
 import { TextField } from "@/ui/text-field";
 import { HereNowCheckbox } from "./here-now-checkbox";
 import {
+  avisoSemGps,
   CATEGORIAS,
   formularioInicial,
   podeAdicionar,
@@ -40,12 +42,27 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
   const insets = useSafeAreaInsets();
   const { dispatch } = useReviewDraft();
   const cadastro = useCadastroRestaurante();
-  const [form, setForm] = useState<FormularioRestaurante>(() => formularioInicial(termo));
+  const [form, setFormulario] = useState<FormularioRestaurante>(() => formularioInicial(termo));
+  const [avisoGps, setAvisoGps] = useState<string | null>(null);
   const [mapaAberto, setMapaAberto] = useState(false);
   const [parecidos, setParecidos] = useState<Parecido[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
-  const closeSource = useCallback(() => setSourceOpen(false), []);
+  // Trava síncrona: dois toques no mesmo quadro não mandam dois pedidos (isPending só muda na próxima renderização).
+  const enviando = useRef(false);
+  // A pessoa já escolheu (um parecido ou o criado): resposta que chegar depois não troca o restaurante.
+  const escolheu = useRef(false);
+
+  // Mexer no formulário apaga o erro do último envio (ele falava do formulário anterior).
+  const setForm = (mudar: (atual: FormularioRestaurante) => FormularioRestaurante) => {
+    setErro(null);
+    setFormulario(mudar);
+  };
+  const closeSource = useCallback(() => {
+    // Fechou a escolha das fotos (ou já seguiu para elas e voltou): pode escolher de novo.
+    escolheu.current = false;
+    setSourceOpen(false);
+  }, []);
 
   // Caixa marcada e ainda sem ponto: pede o GPS preciso (só nesta tela) e fica "localizando" até a resposta.
   // Negado ou sem sinal, a caixa desmarca e aparece o mapa.
@@ -55,7 +72,10 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
     let ativo = true;
     void obterLocalizacaoPrecisa().then((resultado) => {
       if (!ativo) return;
-      setForm((atual) => (typeof resultado === "string" ? semPermissaoDeGps(atual) : { ...atual, pontoGps: resultado }));
+      if (typeof resultado === "string") {
+        setAvisoGps(avisoSemGps(resultado));
+        setFormulario(semPermissaoDeGps);
+      } else setFormulario((atual) => ({ ...atual, pontoGps: resultado }));
     });
     return () => {
       ativo = false;
@@ -63,6 +83,8 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
   }, [localizando]);
 
   const escolher = (restaurant: Restaurant) => {
+    if (escolheu.current) return;
+    escolheu.current = true;
     setParecidos(null);
     dispatch({ type: "restaurant", id: restaurant.id });
     setSourceOpen(true);
@@ -70,7 +92,8 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
 
   const enviar = (distintos?: string[]) => {
     const ponto = pontoEscolhido(form);
-    if (!ponto || cadastro.isPending) return;
+    if (!ponto || enviando.current) return;
+    enviando.current = true;
     setErro(null);
     cadastro.mutate(
       { dados: { nome: form.nome, categoria: form.categoria, ...ponto }, distintos },
@@ -79,6 +102,9 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
         onError: (e) => {
           setParecidos(null);
           setErro(mensagemErroCadastro(e));
+        },
+        onSettled: () => {
+          enviando.current = false;
         },
       },
     );
@@ -119,8 +145,16 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
           <HereNowCheckbox
             checked={form.estouNoLocal}
             locating={localizando}
-            onToggle={() => setForm((atual) => ({ ...atual, estouNoLocal: !atual.estouNoLocal }))}
+            onToggle={() => {
+              setAvisoGps(null);
+              setForm((atual) => ({ ...atual, estouNoLocal: !atual.estouNoLocal }));
+            }}
           />
+          {avisoGps && !form.estouNoLocal ? (
+            <AppText variant="reviewHint" tone="muted" accessibilityLiveRegion="polite">
+              {avisoGps}
+            </AppText>
+          ) : null}
           {form.estouNoLocal ? null : (
             <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.line }]}>
               {form.pontoMapa ? (
@@ -183,7 +217,9 @@ export function NewRestaurantScreen({ termo }: { termo: string }) {
         creating={cadastro.isPending}
         onChoose={escolher}
         onCreateAnyway={() => enviar((parecidos ?? []).map((p) => p.restaurant.id))}
-        onClose={() => setParecidos(null)}
+        onClose={() => {
+          if (!cadastro.isPending) setParecidos(null);
+        }}
       />
       <PhotoSourceSheet visible={sourceOpen} onClose={closeSource} onLeave={closeSource} />
     </View>
@@ -196,7 +232,7 @@ const styles = StyleSheet.create({
   intro: { gap: 6 },
   section: { gap: 8 },
   preview: { height: 148, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 8 },
-  mapButton: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 20 },
+  mapButton: { minHeight: minTarget, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: minTarget / 2 },
   footer: { paddingHorizontal: margin, paddingTop: 8, gap: 8 },
   error: { textAlign: "center" },
 });

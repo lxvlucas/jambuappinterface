@@ -1,4 +1,5 @@
 import {
+  avisoSemGps,
   CATEGORIAS,
   formatarDistancia,
   formularioInicial,
@@ -62,5 +63,15 @@ describe("formatarDistancia", () => {
 
   test("1 km ou mais com uma casa e vírgula", () => {
     expect(formatarDistancia(1234)).toBe("a 1,2 km");
+  });
+});
+
+describe("aviso quando o GPS não ajuda", () => {
+  test("negado explica e manda para o mapa", () => {
+    expect(avisoSemGps("negada")).toBe("Sem permissão de localização. Marque o lugar no mapa.");
+  });
+
+  test("sem sinal explica e manda para o mapa", () => {
+    expect(avisoSemGps("indisponivel")).toBe("Não deu para achar sua localização. Marque o lugar no mapa.");
   });
 });
