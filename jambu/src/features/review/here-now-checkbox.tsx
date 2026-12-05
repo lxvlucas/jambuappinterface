@@ -1,51 +1,51 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useJambuTheme } from "@/design/theme";
-import { minTarget } from "@/design/tokens";
+import { minTarget, space } from "@/design/tokens";
 import { AppText } from "@/ui/app-text";
 import { Icon } from "@/ui/icon";
 
-type Props = { checked: boolean; locating: boolean; onToggle: () => void };
+type Props = { checked: boolean; locating: boolean; onSelect: () => void };
 
 /**
- * Figma 08 · B/B2: "Estou no restaurante agora". Marcada (padrão) usa o GPS e fica em cor/acao;
- * desmarcada, a tela mostra o mapa para marcar o lugar.
+ * Figma 08 · B2/B3: primeira opção de "Onde fica", "Estou no restaurante agora". Marcada (padrão) usa o GPS e fica
+ * em cor/acao; a outra opção é o ponto marcado no mapa (OtherAddressOption).
  */
-export function HereNowCheckbox({ checked, locating, onToggle }: Props) {
+export function HereNowCheckbox({ checked, locating, onSelect }: Props) {
   const { colors } = useJambuTheme();
-  const tone = checked ? "action" : "ink";
   return (
     <Pressable
-      onPress={onToggle}
-      accessibilityRole="checkbox"
+      onPress={onSelect}
+      accessibilityRole="radio"
       accessibilityState={{ checked, busy: locating }}
       accessibilityLabel="Estou no restaurante agora"
-      accessibilityHint={checked ? "Desmarque para marcar o lugar no mapa" : "Usa a localização do celular"}
+      accessibilityHint="Usa a sua localização atual"
       style={styles.row}
     >
-      <Icon name="location" size={20} color={checked ? colors.action : colors.ink} />
+      <Icon name="location" size={20} color={checked ? colors.action : colors.muted} />
       <View style={styles.text}>
-        <AppText variant="reviewOrigin" tone={tone}>
+        <AppText variant="reviewOrigin" tone={checked ? "action" : "ink"}>
           Estou no restaurante agora
         </AppText>
         <AppText variant="reviewOriginMeta" tone={checked ? "action" : "muted"}>
-          {checked ? "Vamos usar a localização do celular" : "Marque o lugar no mapa abaixo"}
+          Usa a sua localização atual
         </AppText>
       </View>
       {locating ? (
         <ActivityIndicator size="small" color={colors.action} />
-      ) : checked ? (
-        <View style={[styles.box, { backgroundColor: colors.action }]}>
-          <Icon name="check" size={14} color={colors.onAction} />
-        </View>
       ) : (
-        <View style={[styles.box, { borderWidth: 1.5, borderColor: colors.ink }]} />
+        <View
+          style={[
+            styles.radio,
+            checked ? { backgroundColor: colors.action } : { borderWidth: 1.5, borderColor: colors.ink },
+          ]}
+        />
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: Math.max(minTarget, 56), flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12 },
+  row: { minHeight: Math.max(minTarget, 56), flexDirection: "row", alignItems: "center", gap: space[12], paddingHorizontal: space[16] },
   text: { flex: 1, gap: 2 },
-  box: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  radio: { width: 24, height: 24, borderRadius: 12 },
 });

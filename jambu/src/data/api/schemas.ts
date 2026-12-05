@@ -129,10 +129,29 @@ export const sugestoesSchema = z.object({
 
 /** Endereço curto do ponto confirmado no mapa: só para exibir (os termos do Google não deixam guardar). */
 export const enderecoPontoSchema = z.object({
-  endereco: z.string().nullable(),
+  rua: z.string().nullable(),
+  regiao: z.string().nullable(),
   estado: z.string(),
   atribuicao: z.string().nullable(),
 }) satisfies z.ZodType<Schemas["EnderecoPontoResponse"]>;
+
+export const sugestoesEnderecoSchema = z.object({
+  sugestoes: z.array(
+    z.object({
+      googlePlaceId: z.string(),
+      principal: z.string(),
+      secundario: z.string().nullable(),
+    }) satisfies z.ZodType<Schemas["SugestaoEndereco"]>,
+  ),
+  estado: z.string(),
+  atribuicao: z.string().nullable(),
+}) satisfies z.ZodType<Schemas["SugestoesEnderecoResponse"]>;
+
+export const localEnderecoSchema = z.object({
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  estado: z.string(),
+}) satisfies z.ZodType<Schemas["LocalEnderecoResponse"]>;
 
 export const fotoEnviadaSchema = z.object({
   id: z.string(),

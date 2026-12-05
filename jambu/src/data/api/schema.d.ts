@@ -756,6 +756,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/restaurantes/enderecos/locais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["localEndereco"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/restaurantes/enderecos/sugestoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sugestoesEndereco"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/restaurantes/proximos": {
         parameters: {
             query?: never;
@@ -1141,8 +1173,9 @@ export interface components {
         };
         EnderecoPontoResponse: {
             atribuicao: string | null;
-            endereco: string | null;
             estado: string;
+            regiao: string | null;
+            rua: string | null;
         };
         ExplorarResponse: {
             emAlta: components["schemas"]["MealResponse"][];
@@ -1296,6 +1329,18 @@ export interface components {
             /** Format: int64 */
             quantidadeRestaurantes: number;
             titulo: string;
+        };
+        LocalEnderecoRequest: {
+            googlePlaceId: string;
+            /** Format: uuid */
+            tokenSessao: string;
+        };
+        LocalEnderecoResponse: {
+            estado: string;
+            /** Format: double */
+            latitude: number | null;
+            /** Format: double */
+            longitude: number | null;
         };
         LoginRequest: {
             identificador: string;
@@ -1606,9 +1651,24 @@ export interface components {
             /** Format: date-time */
             ultimaAtividadeEm: string | null;
         };
+        SugestaoEndereco: {
+            googlePlaceId: string;
+            principal: string;
+            secundario: string | null;
+        };
         SugestaoLugar: {
             descricao: string;
             googlePlaceId: string;
+        };
+        SugestoesEnderecoRequest: {
+            termo: string;
+            /** Format: uuid */
+            tokenSessao: string;
+        };
+        SugestoesEnderecoResponse: {
+            atribuicao: string | null;
+            estado: string;
+            sugestoes: components["schemas"]["SugestaoEndereco"][];
         };
         SugestoesRestaurantesResponse: {
             atribuicaoGoogleMaps: string | null;
@@ -2898,6 +2958,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EnderecoPontoResponse"];
+                };
+            };
+        };
+    };
+    localEndereco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalEnderecoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LocalEnderecoResponse"];
+                };
+            };
+        };
+    };
+    sugestoesEndereco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SugestoesEnderecoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SugestoesEnderecoResponse"];
                 };
             };
         };

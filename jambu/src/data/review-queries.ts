@@ -2,9 +2,15 @@ import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } fr
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import type { ReviewDraft } from "@/domain/jambu";
+import { BuscaAguarde, buscarSugestoesEndereco, localizarEndereco } from "./api/busca-endereco";
 import { buscarEnderecoDoPonto, type PontoDoMapa } from "./api/endereco-ponto";
 import { useCliente } from "./auth/auth-provider";
-import { criarCadastrador, selecionarSugestaoGoogle, type NovoRestaurante, type SelecaoGoogle } from "./api/cadastro-restaurante";
+import {
+  criarCadastrador,
+  selecionarSugestaoGoogle,
+  type NovoRestaurante,
+  type SelecaoGoogle,
+} from "./api/cadastro-restaurante";
 import { apiUrl } from "./api/config";
 import { buscarRestaurantes, carregarRecentes, termoBuscavel } from "./api/publicar";
 import { carregarRestaurante, feedKeys, mealKeys, restaurantKeys } from "./api/remoto";
@@ -92,7 +98,7 @@ export function useCadastroRestaurante() {
 }
 
 /**
- * Endereço do ponto confirmado no mapa (miniatura de "Adicionar restaurante"). A chave é o próprio ponto: trocar o
+ * Endereço do ponto confirmado no mapa (opção "outro endereço" de "Adicionar restaurante"). A chave é o ponto: trocar o
  * ponto busca de novo; voltar ao mesmo ponto em até 30 min não gasta outra chamada ao Google. Falha não tenta de
  * novo (a tela só esconde a linha). O texto vive só no cache em memória: nunca é guardado.
  */
@@ -106,6 +112,40 @@ export function useEnderecoDoPonto(ponto: PontoDoMapa | null) {
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
     retry: false,
+  });
+}
+
+/** A API aceita 1 busca por segundo por pessoa: AGUARDE tenta de novo depois de 1 s (até 3 vezes). */
+const tentarDeNovoSeAguarde = (tentativas: number, erro: Error) => erro instanceof BuscaAguarde && tentativas < 3;
+
+/** Espera depois da última tecla na busca de endereço: o Google cobra por pedido sem sessão fechada. */
+const ESPERA_ENDERECO_MS = 500;
+
+/**
+ * Sugestões do campo "Digite o endereço." do "Onde fica?". A API aceita 1 busca por segundo por pessoa: se a
+ * pessoa digita rápido (AGUARDE), tenta de novo depois de 1 s. Enquanto a busca nova não chega, a lista anterior fica.
+ */
+export function useSugestoesEndereco(texto: string, tokenSessao: string) {
+  const cliente = useCliente();
+  const termo = useDebounced(texto.trim(), ESPERA_ENDERECO_MS);
+  const pronto = termo.length >= 3 && termo.length <= 100;
+  return useQuery({
+    queryKey: ["endereco-sugestoes", tokenSessao, termo],
+    queryFn: pronto ? () => buscarSugestoesEndereco(cliente, termo, tokenSessao) : skipToken,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
+    retry: tentarDeNovoSeAguarde,
+    retryDelay: 1000,
+  });
+}
+
+/** Ponto do endereço escolhido, só para mover a câmera (fecha a sessão do Places). */
+export function useLocalizarEndereco() {
+  const cliente = useCliente();
+  return useMutation({
+    mutationFn: ({ id, tokenSessao }: { id: string; tokenSessao: string }) => localizarEndereco(cliente, id, tokenSessao),
+    retry: tentarDeNovoSeAguarde,
+    retryDelay: 1000,
   });
 }
 

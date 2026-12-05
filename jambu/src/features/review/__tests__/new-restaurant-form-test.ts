@@ -1,6 +1,10 @@
 import {
   avisoSemGps,
   CATEGORIAS,
+  confirmarPontoMapa,
+  opcaoOutroEndereco,
+  usarGps,
+  usarPontoMapa,
   formatarDistancia,
   formularioInicial,
   podeAdicionar,
@@ -73,5 +77,53 @@ describe("aviso quando o GPS não ajuda", () => {
 
   test("sem sinal explica e manda para o mapa", () => {
     expect(avisoSemGps("indisponivel")).toBe("Não deu para achar sua localização. Marque o lugar no mapa.");
+  });
+});
+
+describe("opção \"outro endereço\" (Figma B2, B3 e B3b)", () => {
+  const ENDERECO = { rua: "Av. Litorânea, 8", regiao: "Quintas do Calhau, São Luís", atribuicao: "Google Maps" };
+  const base = formularioInicial("Aka");
+
+  test("sem ponto: convida a abrir o mapa", () => {
+    expect(opcaoOutroEndereco(base, null, false)).toEqual({
+      titulo: "Adicionar outro endereço",
+      subtitulo: "Marque no mapa onde o restaurante fica.",
+      atribuicao: null,
+      acao: "Abrir",
+      marcada: false,
+    });
+  });
+
+  test("ponto escolhido: rua em cima, bairro e cidade embaixo, \"Mudar\" reabre o mapa", () => {
+    const f = { ...base, estouNoLocal: false, pontoMapa: MAPA };
+    expect(opcaoOutroEndereco(f, ENDERECO, false)).toEqual({
+      titulo: "Av. Litorânea, 8",
+      subtitulo: "Quintas do Calhau, São Luís",
+      atribuicao: "Google Maps",
+      acao: "Mudar",
+      marcada: true,
+    });
+  });
+
+  test("ponto guardado mas GPS escolhido de novo: \"Selecionar\" volta a usar o ponto", () => {
+    const f = { ...base, estouNoLocal: true, pontoMapa: MAPA };
+    expect(opcaoOutroEndereco(f, ENDERECO, false)).toMatchObject({ acao: "Selecionar", marcada: false });
+  });
+
+  test("endereço ainda chegando ou que não veio: o ponto continua marcado", () => {
+    const f = { ...base, estouNoLocal: false, pontoMapa: MAPA };
+    expect(opcaoOutroEndereco(f, null, true)).toMatchObject({ titulo: "Buscando endereço…", subtitulo: null, atribuicao: null });
+    expect(opcaoOutroEndereco(f, null, false)).toMatchObject({ titulo: "Ponto marcado no mapa", subtitulo: null, marcada: true });
+  });
+
+  test("confirmar no mapa escolhe o ponto, mesmo com o GPS marcado antes", () => {
+    expect(confirmarPontoMapa(base, MAPA)).toMatchObject({ estouNoLocal: false, pontoMapa: MAPA });
+  });
+
+  test("trocar entre GPS e ponto não apaga o ponto; sem ponto, \"Selecionar\" não existe", () => {
+    const comPonto = { ...base, estouNoLocal: false, pontoMapa: MAPA };
+    expect(usarGps(comPonto)).toMatchObject({ estouNoLocal: true, pontoMapa: MAPA });
+    expect(usarPontoMapa(usarGps(comPonto))).toMatchObject({ estouNoLocal: false, pontoMapa: MAPA });
+    expect(usarPontoMapa(base)).toBe(base);
   });
 });
