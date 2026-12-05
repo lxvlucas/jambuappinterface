@@ -81,3 +81,18 @@ export async function obterLocalizacaoPrecisa(
     return "indisponivel";
   }
 }
+
+/**
+ * "Você está aqui?" (E4, opção C): só lê a permissão, nunca pergunta. "concedida": já dá para usar a precisa;
+ * "pedir": a tela mostra "Ver lugares perto de mim" e pergunta no toque (inclusive quando só há a aproximada, que
+ * erraria o lugar em ~1 km); "negada": não dá para perguntar de novo, a linha some. Nunca lança.
+ */
+export async function permissaoPrecisa(gps: Gps = gpsDoAparelho): Promise<"concedida" | "pedir" | "negada"> {
+  try {
+    const permissao = await gps.permissao();
+    if (permissao.status === "granted" && permissao.android?.accuracy !== "coarse") return "concedida";
+    return permissao.canAskAgain ? "pedir" : "negada";
+  } catch {
+    return "negada";
+  }
+}

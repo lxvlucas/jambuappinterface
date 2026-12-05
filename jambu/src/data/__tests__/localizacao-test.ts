@@ -1,4 +1,4 @@
-import { obterLocalizacaoPrecisa, type Gps } from "@/data/localizacao";
+import { obterLocalizacaoPrecisa, permissaoPrecisa, type Gps } from "@/data/localizacao";
 
 const AQUI = { latitude: -2.53051, longitude: -44.30219 };
 const concedida = { status: "granted" as const, canAskAgain: true, android: { accuracy: "fine" as const } };
@@ -71,5 +71,35 @@ describe("localização precisa (Estou no restaurante agora)", () => {
   test("GPS que demora mais que o limite conta como indisponível (não gira para sempre)", async () => {
     const falso = gps({ posicaoPrecisa: () => new Promise(() => {}) });
     await expect(obterLocalizacaoPrecisa(falso, 20)).resolves.toBe("indisponivel");
+  });
+});
+
+describe("permissão precisa sem perguntar (Você está aqui?)", () => {
+  test("precisa já concedida", async () => {
+    const falso = gps();
+    await expect(permissaoPrecisa(falso)).resolves.toBe("concedida");
+    expect(falso.pedidos).toBe(0);
+  });
+
+  test("só a aproximada (herdada do Explorar) pede em vez de usar: erraria o lugar em ~1 km", async () => {
+    const falso = gps({ permissao: async () => ({ status: "granted", canAskAgain: true, android: { accuracy: "coarse" } }) });
+    await expect(permissaoPrecisa(falso)).resolves.toBe("pedir");
+    expect(falso.pedidos).toBe(0);
+  });
+
+  test("ainda sem resposta: pedir (só no toque)", async () => {
+    const falso = gps({ permissao: async () => ({ status: "undetermined", canAskAgain: true }) });
+    await expect(permissaoPrecisa(falso)).resolves.toBe("pedir");
+    expect(falso.pedidos).toBe(0);
+  });
+
+  test("negada sem poder perguntar de novo fica negada", async () => {
+    const falso = gps({ permissao: async () => ({ status: "denied", canAskAgain: false }) });
+    await expect(permissaoPrecisa(falso)).resolves.toBe("negada");
+  });
+
+  test("falha ao ler a permissão conta como negada (a linha some)", async () => {
+    const falso = gps({ permissao: async () => { throw new Error("x"); } });
+    await expect(permissaoPrecisa(falso)).resolves.toBe("negada");
   });
 });

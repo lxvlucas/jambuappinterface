@@ -2,6 +2,7 @@
 // Sem React, para os testes rodarem sem tela; os hooks ficam em src/data/review-queries.ts.
 import type { Restaurant, ReviewDraft } from "@/domain/jambu";
 import type { ClienteApi } from "./cliente";
+import { BuscaAguarde } from "./busca-endereco";
 import { ErroApi } from "./http";
 import { mealFromApi, mealRequestFromDraft, restaurantFromResponse, type MapperContext } from "./mappers";
 import type { Eu } from "./remoto";
@@ -22,38 +23,65 @@ const normalizar = (texto: string) =>
 /** A API só busca com 2 letras ou números (menos que isso dá 400): antes disso a tela mostra os recentes. */
 export const termoBuscavel = (termo: string) => normalizar(termo).length >= 2;
 
-/** Busca no catálogo do Jambu (sem a ampliação pelo Google). `tokenSessao`: um por abertura do seletor. */
-/** Sugestão do Google (Places): só o id é guardado pela API; a descrição é para mostrar e não vira dado nosso. */
-export type SugestaoGoogle = { googlePlaceId: string; descricao: string };
-export type ResultadoBusca = {
-  locais: Restaurant[];
-  google: SugestaoGoogle[];
-  /** Texto de atribuição exigido pelo Google quando há sugestões dele. */
+/**
+ * Uma linha da busca (E4), na ordem da API. Jambu: o restaurante do catálogo, com rua e bairro e a nota média.
+ * Google: lugar ainda não cadastrado; nome e endereço só são exibidos (os termos do Google não deixam guardar).
+ */
+export type ItemBusca =
+  | { tipo: "jambu"; restaurant: Restaurant; endereco: string | null; nota: number | null; avaliacoes: number }
+  | { tipo: "google"; googlePlaceId: string; nome: string; endereco: string | null };
+
+export type RespostaBusca = {
+  itens: ItemBusca[];
+  /** Texto de atribuição exigido pelo Google quando há item dele. */
   atribuicaoGoogle: string | null;
-  /** Há lugares locais e o Google ainda não foi consultado: "Ver mais no Google Maps" repete com `ampliar`. */
-  podeVerMais: boolean;
+  /** O catálogo já trouxe 3 ou mais e a API pulou o Google: "Buscar no Google Maps" repete com `ampliar`. */
+  podeBuscarNoGoogle: boolean;
 };
 
+const ATRIBUICAO_GOOGLE = "Google Maps";
+const VAZIA: RespostaBusca = { itens: [], atribuicaoGoogle: null, podeBuscarNoGoogle: false };
+
 /**
- * Busca: primeiro o catálogo do Jambu (Overture + cadastros); sem nada local, a API já consulta o Google.
- * Com locais, o Google só entra quando a pessoa pede (`ampliar`).
+ * Busca de restaurante (lista única): o catálogo do Jambu e, quando ele traz pouco, o Google. `tokenSessao`: um por
+ * abertura do seletor. `ampliar`: o link "Buscar no Google Maps". AGUARDE (mais de 1 busca por segundo) lança
+ * `BuscaAguarde`, e o hook tenta de novo.
  */
 export async function buscarRestaurantes(
   cliente: ClienteApi,
   termo: string,
   tokenSessao: string,
   ampliar = false,
-): Promise<ResultadoBusca> {
-  if (!termoBuscavel(termo)) return { locais: [], google: [], atribuicaoGoogle: null, podeVerMais: false };
+): Promise<RespostaBusca> {
+  if (!termoBuscavel(termo)) return VAZIA;
   const caminho =
     `/api/restaurantes?termo=${encodeURIComponent(termo.trim())}&tokenSessao=${encodeURIComponent(tokenSessao)}` +
     (ampliar ? "&ampliar=true" : "");
   const resposta = await cliente.ler(caminho, sugestoesSchema);
+  if (resposta.estadoExterno === "AGUARDE") throw new BuscaAguarde();
+  const itens = resposta.resultados.flatMap((r): ItemBusca[] => {
+    if (r.tipo === "JAMBU" && r.restaurante) {
+      const restaurant = restaurantFromResponse(r.restaurante);
+      const name = restaurant.name || r.nome;
+      if (!name) return [];
+      return [{
+        tipo: "jambu",
+        restaurant: { ...restaurant, name },
+        endereco: r.endereco,
+        nota: r.notaMedia,
+        avaliacoes: r.quantidadeAvaliacoes,
+      }];
+    }
+    if (r.tipo === "GOOGLE" && r.googlePlaceId && r.nome) {
+      return [{ tipo: "google", googlePlaceId: r.googlePlaceId, nome: r.nome, endereco: r.endereco }];
+    }
+    return [];
+  });
   return {
-    locais: resposta.locais.map(restaurantFromResponse),
-    google: resposta.itens.map((i) => ({ googlePlaceId: i.googlePlaceId, descricao: i.descricao })),
-    atribuicaoGoogle: resposta.itens.length > 0 ? resposta.atribuicaoGoogleMaps : null,
-    podeVerMais: resposta.podeVerMais,
+    itens,
+    // Conteúdo do Google só aparece com a atribuição junto (os termos exigem).
+    atribuicaoGoogle: itens.some((i) => i.tipo === "google") ? (resposta.atribuicaoGoogleMaps ?? ATRIBUICAO_GOOGLE) : null,
+    podeBuscarNoGoogle: resposta.estadoExterno === "NAO_SOLICITADO" && resposta.podeVerMais,
   };
 }
 
