@@ -7,7 +7,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mensagemErroCadastro, type Parecido } from "@/data/api/cadastro-restaurante";
 import { obterLocalizacaoPrecisa } from "@/data/localizacao";
-import { useCadastroRestaurante } from "@/data/review-queries";
+import { useCadastroRestaurante, useEnderecoDoPonto } from "@/data/review-queries";
 import { useJambuTheme } from "@/design/theme";
 import { minTarget } from "@/design/tokens";
 import type { Restaurant } from "@/domain/jambu";
@@ -28,7 +28,9 @@ import {
   type FormularioRestaurante,
 } from "./new-restaurant-form";
 import { PhotoSourceSheet } from "./photo-source-sheet";
+import { MapPreview } from "./pick-location/map-preview";
 import { PickLocationModal } from "./pick-location/pick-location-modal";
+import { ALTURA_MINIATURA } from "./pick-location/map-view-state";
 import { useReviewDraft } from "./review-draft-context";
 import { ReviewGlow } from "./review-glow";
 import { ReviewHeader } from "./review-header";
@@ -64,6 +66,9 @@ export function NewRestaurantScreen({ termo, google }: Props) {
     setErro(null);
     setFormulario(mudar);
   };
+  const abrirMapa = useCallback(() => setMapaAberto(true), []);
+  // Rua e bairro do ponto confirmado, só para mostrar na miniatura (vem do Google pelo servidor, não é guardado).
+  const endereco = useEnderecoDoPonto(form.estouNoLocal ? null : form.pontoMapa);
   const closeSource = useCallback(() => {
     // Fechou a escolha das fotos (ou já seguiu para elas e voltou): pode escolher de novo.
     escolheu.current = false;
@@ -161,22 +166,25 @@ export function NewRestaurantScreen({ termo, google }: Props) {
               {avisoGps}
             </AppText>
           ) : null}
-          {form.estouNoLocal ? null : (
+          {form.estouNoLocal ? null : form.pontoMapa ? (
+            <MapPreview
+              ponto={form.pontoMapa}
+              endereco={endereco.data?.texto ?? null}
+              atribuicao={endereco.data?.atribuicao ?? null}
+              buscandoEndereco={endereco.isFetching}
+              onPress={abrirMapa}
+            />
+          ) : (
             <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-              {form.pontoMapa ? (
-                <AppText variant="reviewLabel" tone="action">
-                  Ponto marcado no mapa
-                </AppText>
-              ) : null}
               <Pressable
-                onPress={() => setMapaAberto(true)}
+                onPress={abrirMapa}
                 accessibilityRole="button"
-                accessibilityLabel={form.pontoMapa ? "Trocar o ponto no mapa" : "Marcar no mapa"}
+                accessibilityLabel="Marcar no mapa"
                 style={[styles.mapButton, { backgroundColor: colors.action }]}
               >
                 <Icon name="map-pin" size={18} color={colors.onAction} />
                 <AppText variant="reviewAction" tone="onAction">
-                  {form.pontoMapa ? "Trocar ponto" : "Marcar no mapa"}
+                  Marcar no mapa
                 </AppText>
               </Pressable>
             </View>
@@ -237,7 +245,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: margin, paddingTop: 12, gap: 20 },
   intro: { gap: 6 },
   section: { gap: 8 },
-  preview: { height: 148, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 8 },
+  preview: { height: ALTURA_MINIATURA, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 8 },
   mapButton: { minHeight: minTarget, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: minTarget / 2 },
   footer: { paddingHorizontal: margin, paddingTop: 8, gap: 8 },
   error: { textAlign: "center" },

@@ -127,6 +127,13 @@ export const sugestoesSchema = z.object({
   atribuicaoGoogleMaps: z.string().nullable(),
 }) satisfies z.ZodType<Schemas["SugestoesRestaurantesResponse"]>;
 
+/** Endereço curto do ponto confirmado no mapa: só para exibir (os termos do Google não deixam guardar). */
+export const enderecoPontoSchema = z.object({
+  endereco: z.string().nullable(),
+  estado: z.string(),
+  atribuicao: z.string().nullable(),
+}) satisfies z.ZodType<Schemas["EnderecoPontoResponse"]>;
+
 export const fotoEnviadaSchema = z.object({
   id: z.string(),
   status: z.enum(["PENDENTE", "EM_ANALISE", "APROVADA", "REJEITADA", "EM_REVISAO", "REMOVIDA"]),

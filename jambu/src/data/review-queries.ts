@@ -1,7 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import type { ReviewDraft } from "@/domain/jambu";
+import { buscarEnderecoDoPonto, type PontoDoMapa } from "./api/endereco-ponto";
 import { useCliente } from "./auth/auth-provider";
 import { criarCadastrador, selecionarSugestaoGoogle, type NovoRestaurante, type SelecaoGoogle } from "./api/cadastro-restaurante";
 import { apiUrl } from "./api/config";
@@ -87,6 +88,24 @@ export function useCadastroRestaurante() {
     onSuccess: (resultado) => {
       if (resultado.tipo === "pronto") void client.invalidateQueries({ queryKey: ["review", "search"] });
     },
+  });
+}
+
+/**
+ * Endereço do ponto confirmado no mapa (miniatura de "Adicionar restaurante"). A chave é o próprio ponto: trocar o
+ * ponto busca de novo; voltar ao mesmo ponto em até 30 min não gasta outra chamada ao Google. Falha não tenta de
+ * novo (a tela só esconde a linha). O texto vive só no cache em memória: nunca é guardado.
+ */
+export function useEnderecoDoPonto(ponto: PontoDoMapa | null) {
+  const cliente = useCliente();
+  return useQuery({
+    // Fora de ["review"]: publicar a avaliação invalida ["review"] e isso gastaria outra chamada ao Google.
+    queryKey: ["endereco-ponto", ponto?.latitude, ponto?.longitude],
+    // skipToken: sem ponto, a query fica parada (não há o que buscar).
+    queryFn: ponto ? () => buscarEnderecoDoPonto(cliente, ponto) : skipToken,
+    staleTime: Infinity,
+    gcTime: 30 * 60 * 1000,
+    retry: false,
   });
 }
 

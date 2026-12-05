@@ -1,10 +1,39 @@
 import {
   DELTA_CIDADE,
+  DELTA_MINIATURA,
   DELTA_RESTAURANTE,
+  linhaEndereco,
   podeConfirmar,
   pontoDaRegiao,
   regiaoInicial,
+  regiaoMiniatura,
+  rotuloMiniatura,
 } from "@/features/review/pick-location/map-view-state";
+
+describe("miniatura do ponto confirmado", () => {
+  test("centra no ponto, mais perto que o mapa de escolher (a caixa é pequena)", () => {
+    expect(regiaoMiniatura({ latitude: -2.4931, longitude: -44.2468 })).toEqual({
+      latitude: -2.4931,
+      longitude: -44.2468,
+      latitudeDelta: DELTA_MINIATURA,
+      longitudeDelta: DELTA_MINIATURA,
+    });
+    expect(DELTA_MINIATURA).toBeLessThan(DELTA_RESTAURANTE);
+  });
+
+  test("leitor de tela: diz o endereço quando há e o que o toque faz", () => {
+    expect(rotuloMiniatura("Av. Litorânea, 8 - Quintas do Calhau")).toBe(
+      "Ponto marcado no mapa: Av. Litorânea, 8 - Quintas do Calhau. Trocar ponto",
+    );
+    expect(rotuloMiniatura(null)).toBe("Ponto marcado no mapa. Trocar ponto");
+  });
+
+  test("linha do endereço: endereço quando chegou, aviso enquanto busca, nada se falhou", () => {
+    expect(linhaEndereco("Rua Grande, 120 - Centro", false)).toBe("Rua Grande, 120 - Centro");
+    expect(linhaEndereco(null, true)).toBe("Buscando endereço…");
+    expect(linhaEndereco(null, false)).toBeNull();
+  });
+});
 
 describe("região inicial do mapa", () => {
   test("com ponto, centra nele e aproxima no restaurante", () => {

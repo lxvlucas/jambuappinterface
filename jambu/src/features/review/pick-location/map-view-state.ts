@@ -21,6 +21,30 @@ export function pontoDaRegiao(regiao: RegiaoMapa): Ponto {
   return { latitude: regiao.latitude, longitude: regiao.longitude };
 }
 
+/** Altura da caixa "Marcar no mapa" (Figma 08 · B2/B3), com e sem ponto. */
+export const ALTURA_MINIATURA = 150;
+
+/** ~300 m na caixa de 150 px da tela "Adicionar restaurante": dá para reconhecer as ruas em volta do pino. */
+export const DELTA_MINIATURA = 0.003;
+
+/** Região da miniatura do ponto confirmado (mapa estático, sem gestos). */
+export function regiaoMiniatura(ponto: Ponto): RegiaoMapa {
+  return { ...ponto, latitudeDelta: DELTA_MINIATURA, longitudeDelta: DELTA_MINIATURA };
+}
+
+/** A caixa inteira é um botão: o leitor de tela ouve o endereço (se houver) e o que o toque faz. */
+export function rotuloMiniatura(endereco: string | null): string {
+  return endereco ? `Ponto marcado no mapa: ${endereco}. Trocar ponto` : "Ponto marcado no mapa. Trocar ponto";
+}
+
+/** Linha de endereço da miniatura (Android e web): sem endereço e sem busca, a linha some. */
+export function linhaEndereco(endereco: string | null, buscando: boolean): string | null {
+  return endereco ?? (buscando ? "Buscando endereço…" : null);
+}
+
+/** Pino do Figma (21,12 × 26,4, ponta embaixo), igual no Android e no web. */
+export const PINO_MINIATURA = { largura: 21, altura: 26 };
+
 /** Sem ponto inicial o mapa abre no centro de São Luís: só confirma depois que a pessoa o move (ou usa o GPS). */
 export function podeConfirmar(inicial: Ponto | null, moveu: boolean): boolean {
   return inicial !== null || moveu;
