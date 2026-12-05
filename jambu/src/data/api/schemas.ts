@@ -117,9 +117,29 @@ export const cadastroRestauranteSchema = z.object({
   ),
 }) satisfies z.ZodType<Schemas["CadastroRestauranteResponse"]>;
 
+/** Uma linha da busca (E3): nome em cima, rua e bairro embaixo; JAMBU com nota, GOOGLE só com o place_id. */
+const resultadoBuscaSchema = z.object({
+  tipo: z.enum(["JAMBU", "GOOGLE"]),
+  nome: z.string().nullable(),
+  endereco: z.string().nullable(),
+  restaurante: restauranteResumoSchema.nullable(),
+  googlePlaceId: z.string().nullable(),
+  notaMedia: z.number().nullable(),
+  quantidadeAvaliacoes: z.number(),
+}) satisfies z.ZodType<Schemas["ResultadoBusca"]>;
+
+/** Sugestão do Google como o app antigo recebe (até a E4, que passa a usar só `resultados`). */
+const sugestaoLugarSchema = z.object({
+  googlePlaceId: z.string(),
+  descricao: z.string(),
+  nome: z.string(),
+  endereco: z.string().nullable(),
+}) satisfies z.ZodType<Schemas["SugestaoLugar"]>;
+
 export const sugestoesSchema = z.object({
+  resultados: z.array(resultadoBuscaSchema),
   locais: z.array(restauranteResumoSchema),
-  itens: z.array(z.object({ descricao: z.string(), googlePlaceId: z.string() })),
+  itens: z.array(sugestaoLugarSchema),
   estadoExterno: z.string(),
   podeVerMais: z.boolean(),
   podeAdicionar: z.boolean(),
