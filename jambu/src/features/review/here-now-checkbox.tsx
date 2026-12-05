@@ -32,13 +32,12 @@ export function HereNowCheckbox({ checked, locating, onSelect }: Props) {
       </View>
       {locating ? (
         <ActivityIndicator size="small" color={colors.action} />
+      ) : checked ? (
+        <View style={[styles.radio, { backgroundColor: colors.action }]}>
+          <Icon name="check" size={16} color={colors.onAction} />
+        </View>
       ) : (
-        <View
-          style={[
-            styles.radio,
-            checked ? { backgroundColor: colors.action } : { borderWidth: 1.5, borderColor: colors.ink },
-          ]}
-        />
+        <View style={[styles.radio, { borderWidth: 1.5, borderColor: colors.ink }]} />
       )}
     </Pressable>
   );
@@ -47,5 +46,5 @@ export function HereNowCheckbox({ checked, locating, onSelect }: Props) {
 const styles = StyleSheet.create({
   row: { minHeight: Math.max(minTarget, 56), flexDirection: "row", alignItems: "center", gap: space[12], paddingHorizontal: space[16] },
   text: { flex: 1, gap: 2 },
-  radio: { width: 24, height: 24, borderRadius: 12 },
+  radio: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 });

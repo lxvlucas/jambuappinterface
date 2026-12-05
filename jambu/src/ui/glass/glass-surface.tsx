@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "reac
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useJambuTheme, useReduceTransparency, type ThemeColors } from "@/design/theme";
 import { floatingShadow } from "@/design/tokens";
-import { glassMode } from "./glass-mode";
+import { glassMode, rimRadius } from "./glass-mode";
 
 /**
  * - bar: navbar flutuante (vidro/navbar · vidro/android)
@@ -75,7 +75,8 @@ function FrostRim({ radius }: { radius: number }) {
             y={0.25}
             width={size.width - 0.5}
             height={size.height - 0.5}
-            rx={Math.max(0, radius - 0.25)}
+            rx={rimRadius(radius, size.width, size.height)}
+            ry={rimRadius(radius, size.width, size.height)}
             fill="none"
             stroke="url(#frost-rim)"
             strokeWidth={0.5}

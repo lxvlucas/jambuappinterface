@@ -1,4 +1,4 @@
-import { glassMode, type GlassEnvironment } from "@/ui/glass/glass-mode";
+import { glassMode, rimRadius, type GlassEnvironment } from "@/ui/glass/glass-mode";
 
 const iosWithGlass: GlassEnvironment = {
   platform: "ios",
@@ -22,5 +22,19 @@ describe("glassMode", () => {
 
   it("respeita o Reduzir transparência do iOS", () => {
     expect(glassMode({ ...iosWithGlass, reduceTransparency: true })).toBe("translucent");
+  });
+});
+
+describe("raio do traçado Frost", () => {
+  test("pílula (radius.full) vira meia altura: sem rx/ry separados o SVG desenhava uma elipse", () => {
+    expect(rimRadius(999, 335, 48)).toBe(23.75);
+  });
+
+  test("raio menor que meia altura fica igual, descontado o meio traço", () => {
+    expect(rimRadius(16, 335, 120)).toBe(15.75);
+  });
+
+  test("sem raio, canto reto", () => {
+    expect(rimRadius(0, 335, 48)).toBe(0);
   });
 });
