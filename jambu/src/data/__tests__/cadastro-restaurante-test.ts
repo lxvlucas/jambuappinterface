@@ -163,6 +163,30 @@ describe("cadastro ligado a uma sugestão do Google", () => {
 
     expect(api.chamadas.map((c) => c.headers["Idempotency-Key"])).toEqual(["k1", "k2"]);
   });
+
+  // E5: com o endereço do Google, o ponto vem de lá (a API consulta); o app manda só a origem.
+  test("googleSemPontoMandaSoAOrigem", async () => {
+    const { api, cadastrador } = montar();
+    api.responder(ROTA, { status: 200, corpo: { situacao: "CRIADO", restaurante: resumo("r9", "Aka"), candidatos: [] } });
+
+    await cadastrador.cadastrar({ nome: "Aka", categoria: "RESTAURANTE", googlePlaceId: "gp1", tokenSessao: "s1", origemPonto: "GOOGLE" });
+
+    expect(api.chamadas[0]?.corpo).toEqual({
+      nome: "Aka", categoria: "RESTAURANTE", googlePlaceId: "gp1", tokenSessao: "s1", origemPonto: "GOOGLE",
+      distintosConfirmados: [],
+    });
+  });
+
+  test("aparelhoMandaOPonto", async () => {
+    const { api, cadastrador } = montar();
+    api.responder(ROTA, { status: 200, corpo: { situacao: "CRIADO", restaurante: resumo("r9", "Aka"), candidatos: [] } });
+
+    await cadastrador.cadastrar({ ...AKA, googlePlaceId: "gp1", tokenSessao: "s1", origemPonto: "APARELHO" });
+
+    expect(api.chamadas[0]?.corpo).toEqual(
+      expect.objectContaining({ latitude: -2.5, longitude: -44.3, origemPonto: "APARELHO" }),
+    );
+  });
 });
 
 describe("selecionarSugestaoGoogle", () => {
@@ -209,6 +233,12 @@ describe("mensagemErroCadastro", () => {
   test("limite de cadastros do dia usa o texto da API (o limite é configurável lá)", () => {
     const texto = "Você já adicionou 7 lugares hoje. Tente de novo amanhã.";
     expect(mensagemErroCadastro(new ErroApi(429, "limite_cadastros", texto))).toBe(texto);
+  });
+
+  test("pontoIndisponivelTemMensagemPropria", () => {
+    expect(mensagemErroCadastro(new ErroApi(503, "ponto_indisponivel", "x"))).toBe(
+      "Não foi possível confirmar o endereço do Google. Use “Estou no restaurante agora” ou mude o endereço.",
+    );
   });
 
   test("sem rede", () => {
