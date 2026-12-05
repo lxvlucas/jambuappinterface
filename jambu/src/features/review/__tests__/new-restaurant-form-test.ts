@@ -18,7 +18,18 @@ const MAPA = { latitude: -2.49, longitude: -44.25 };
 describe("formulário de novo restaurante", () => {
   test("começa com o termo aparado, Restaurante e a caixa marcada", () => {
     const f = formularioInicial("  aka ");
-    expect(f).toEqual({ nome: "aka", categoria: "RESTAURANTE", estouNoLocal: true, pontoGps: null, pontoMapa: null });
+    expect(f).toEqual({ nome: "Aka", categoria: "RESTAURANTE", estouNoLocal: true, pontoGps: null, pontoMapa: null });
+  });
+
+  test("o nome começa com maiúscula em cada palavra, menos nos conectivos do meio", () => {
+    expect(formularioInicial("vignoli").nome).toBe("Vignoli");
+    expect(formularioInicial("  casa  do   tacacá ").nome).toBe("Casa do Tacacá");
+    expect(formularioInicial("do bairro e cia").nome).toBe("Do Bairro e Cia");
+  });
+
+  test("palavra que a pessoa já escreveu com maiúscula fica como está", () => {
+    expect(formularioInicial("McDonald's centro").nome).toBe("McDonald's Centro");
+    expect(formularioInicial("BURGER night").nome).toBe("BURGER Night");
   });
 
   test("sem ponto não dá para adicionar", () => {

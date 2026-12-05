@@ -26,9 +26,28 @@ export const CATEGORIAS: readonly { valor: Categoria; rotulo: string }[] = [
   { valor: "SORVETERIA", rotulo: "Sorveteria" },
 ];
 
-/** O nome vem do que a pessoa digitou na busca. */
+/** Conectivos que ficam em minúscula no meio do nome ("Casa do Tacacá"). */
+const CONECTIVOS = new Set(["a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "no", "na", "em"]);
+
+/**
+ * "casa  do tacacá" → "Casa do Tacacá". Palavra que já tem maiúscula fica como a pessoa escreveu ("McDonald's").
+ * Só o texto que a pessoa digitou: o nome do Google não pode virar dado nosso.
+ */
+function capitalizar(texto: string): string {
+  return texto
+    .trim()
+    .split(/\s+/)
+    .map((palavra, i) => {
+      if (palavra !== palavra.toLocaleLowerCase("pt-BR")) return palavra;
+      if (i > 0 && CONECTIVOS.has(palavra)) return palavra;
+      return palavra.charAt(0).toLocaleUpperCase("pt-BR") + palavra.slice(1);
+    })
+    .join(" ");
+}
+
+/** O nome vem do que a pessoa digitou na busca, com as iniciais em maiúscula (ela pode editar). */
 export function formularioInicial(termo: string): FormularioRestaurante {
-  return { nome: termo.trim(), categoria: "RESTAURANTE", estouNoLocal: true, pontoGps: null, pontoMapa: null };
+  return { nome: capitalizar(termo), categoria: "RESTAURANTE", estouNoLocal: true, pontoGps: null, pontoMapa: null };
 }
 
 export function pontoEscolhido(f: FormularioRestaurante): Ponto | null {
