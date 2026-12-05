@@ -229,4 +229,17 @@ describe("modo Google", () => {
     });
     expect(opcaoOutroEndereco(usarGps(f), null, false)).toEqual(expect.objectContaining({ acao: "Selecionar", marcada: false }));
   });
+
+  test("respostaDepoisDeRespondidaNaoMudaNada", () => {
+    // Toque no fundo durante a saída do pop-up chega como "Não" depois do "Sim": não pode desfazer o "Sim".
+    const sim = responderAqui(formularioDoGoogle("aka", LITORANEA), true);
+    expect(responderAqui(sim, false)).toBe(sim);
+  });
+
+  test("mudarEsperandoOPontoDoGoogleMostraQueEstaAbrindo", () => {
+    const f = responderAqui(formularioDoGoogle("aka", LITORANEA), false);
+    expect(opcaoOutroEndereco(f, null, true)).toEqual(
+      expect.objectContaining({ titulo: "Av. Litorânea, 8", subtitulo: "Abrindo o mapa…" }),
+    );
+  });
 });

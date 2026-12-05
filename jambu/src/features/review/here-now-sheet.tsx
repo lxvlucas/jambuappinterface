@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import { space } from "@/design/tokens";
 import { AppText } from "@/ui/app-text";
 import { BottomSheet } from "@/ui/bottom-sheet";
 import { Button } from "@/ui/button";
@@ -33,5 +34,5 @@ export function HereNowSheet({ visible, onAnswer }: Props) {
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: 8, marginTop: 8 },
+  actions: { gap: space[8], marginTop: space[8] },
 });

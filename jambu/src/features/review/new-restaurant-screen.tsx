@@ -61,7 +61,8 @@ export function NewRestaurantScreen({ termo, google }: Props) {
     google ? formularioDoGoogle(termo, google.endereco) : formularioInicial(termo),
   );
   const doGoogle = google !== undefined;
-  // Ponto do Google só para posicionar o mapa no "Mudar" (não é enviado: com GOOGLE a API pega o dela).
+  // Ponto do Google só para posicionar o mapa no "Mudar". Confirmado sem mexer, vai como MAPA e a API, a até
+  // 10 m do ponto do Google, mantém a origem GOOGLE (com prazo); com GOOGLE a API pega o dela.
   const localizar = useLocalizarEndereco();
   // undefined: ainda não pediu; null: pediu e o Google não deu o ponto (não pede de novo: cada pedido é pago).
   const [pontoGoogle, setPontoGoogle] = useState<Ponto | null | undefined>(undefined);
@@ -81,25 +82,32 @@ export function NewRestaurantScreen({ termo, google }: Props) {
     setFormulario(mudar);
   };
   const { mutate: localizarGoogle, isPending: localizandoGoogle } = localizar;
+  // Trava síncrona como a do envio: dois toques no mesmo quadro não fazem dois pedidos pagos.
+  const pedindoPontoGoogle = useRef(false);
   const abrirMapa = useCallback(() => {
-    if (!google || pontoGoogle !== undefined || localizandoGoogle) {
-      if (!localizandoGoogle) setMapaAberto(true);
+    if (pedindoPontoGoogle.current) return;
+    if (!google || pontoGoogle !== undefined) {
+      setMapaAberto(true);
       return;
     }
     // Primeira vez no modo Google: o mapa abre no ponto do Google; sem resposta, abre sem ponto inicial.
+    pedindoPontoGoogle.current = true;
     localizarGoogle(
       { id: google.googlePlaceId, tokenSessao: google.tokenSessao },
       {
         onSuccess: (ponto) => setPontoGoogle(ponto && { latitude: ponto.latitude, longitude: ponto.longitude }),
         onError: () => setPontoGoogle(null),
-        onSettled: () => setMapaAberto(true),
+        onSettled: () => {
+          pedindoPontoGoogle.current = false;
+          setMapaAberto(true);
+        },
       },
     );
-  }, [google, pontoGoogle, localizandoGoogle, localizarGoogle]);
+  }, [google, pontoGoogle, localizarGoogle]);
   // Rua e bairro do ponto confirmado, só para mostrar na opção (vem do Google pelo servidor, não é guardado).
   // Continua aparecendo com o GPS marcado: a opção vira "Selecionar" com o mesmo endereço.
   const endereco = useEnderecoDoPonto(form.pontoMapa);
-  const outroEndereco = opcaoOutroEndereco(form, endereco.data ?? null, endereco.isFetching);
+  const outroEndereco = opcaoOutroEndereco(form, endereco.data ?? null, endereco.isFetching || localizandoGoogle);
   const closeSource = useCallback(() => {
     // Fechou a escolha das fotos (ou já seguiu para elas e voltou): pode escolher de novo.
     escolheu.current = false;

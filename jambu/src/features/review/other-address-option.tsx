@@ -22,7 +22,7 @@ export function OtherAddressOption({ opcao, onOpenMap, onSelect }: Props) {
       accessibilityRole={acao === "Abrir" ? "button" : "radio"}
       accessibilityState={acao === "Abrir" ? undefined : { checked: marcada }}
       accessibilityLabel={[titulo, subtitulo].filter(Boolean).join(", ")}
-      accessibilityHint={selecionar ? "Usa o ponto marcado no mapa" : "Abre o mapa para marcar onde o restaurante fica"}
+      accessibilityHint={selecionar ? "Usa este endereço" : "Abre o mapa para marcar onde o restaurante fica"}
       style={styles.row}
     >
       <Icon name="location" size={20} color={marcada ? colors.action : colors.muted} />

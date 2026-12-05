@@ -89,6 +89,8 @@ export function formularioDoGoogle(termo: string, endereco: string | null): Form
 
 /** Resposta do pop-up: "Sim" marca "Estou no restaurante agora" (pede o GPS); "Não" fica com o endereço do Google. */
 export function responderAqui(f: FormularioRestaurante, sim: boolean): FormularioRestaurante {
+  // Só a primeira resposta conta (um toque no fundo durante a saída do pop-up não desfaz o "Sim").
+  if (!f.perguntaAqui) return f;
   return { ...f, perguntaAqui: false, estouNoLocal: sim };
 }
 
@@ -148,7 +150,8 @@ export function opcaoOutroEndereco(
   if (f.pontoMapa === null && f.enderecoGoogle)
     return {
       titulo: f.enderecoGoogle.rua,
-      subtitulo: f.enderecoGoogle.regiao,
+      // `buscando` aqui: o "Mudar" está pegando o ponto do Google para abrir o mapa nele.
+      subtitulo: buscando ? "Abrindo o mapa…" : f.enderecoGoogle.regiao,
       atribuicao: "Google Maps",
       acao: marcada ? "Mudar" : "Selecionar",
       marcada,
