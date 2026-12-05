@@ -61,7 +61,8 @@ export function RestaurantScreen() {
   const [escolhendo, setEscolhendo] = useState<string | null>(null);
   // O lugar do Google que falhou ao abrir: o aviso aparece embaixo dele.
   const [erroGoogle, setErroGoogle] = useState<string | null>(null);
-  const chooseGoogle = (googlePlaceId: string) => {
+  // `endereco` da sugestão só é exibido no formulário (Figma B3); nunca vai de volta para a API.
+  const chooseGoogle = (googlePlaceId: string, endereco: string | null) => {
     if (selecao.isPending) return;
     setErroGoogle(null);
     setEscolhendo(googlePlaceId);
@@ -73,7 +74,7 @@ export function RestaurantScreen() {
           else
             router.push({
               pathname: "/review/new-restaurant",
-              params: { nome: termo, googlePlaceId, tokenSessao: busca.tokenSessao },
+              params: { nome: termo, googlePlaceId, tokenSessao: busca.tokenSessao, endereco: endereco ?? "" },
             });
         },
         onError: () => setErroGoogle(googlePlaceId),
@@ -111,7 +112,7 @@ export function RestaurantScreen() {
             endereco={item.endereco}
             loading={escolhendo === item.googlePlaceId}
             erro={erroGoogle === item.googlePlaceId}
-            onPress={() => chooseGoogle(item.googlePlaceId)}
+            onPress={() => chooseGoogle(item.googlePlaceId, item.endereco)}
           />
         );
       case "atribuicao":
