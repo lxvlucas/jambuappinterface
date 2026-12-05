@@ -1,7 +1,9 @@
 // Regras da tela "Adicionar restaurante" (Figma, seção 08, frames B e B2), sem React.
 // "Estou no restaurante agora" marcado usa o GPS; desmarcado, o ponto marcado no mapa.
 // O botão "Adicionar e continuar" só libera com nome e ponto.
-import type { Categoria } from "@/data/api/cadastro-restaurante";
+// E5 (B3): vindo de uma sugestão do Google, o endereço do Google já fica marcado (o ponto, a API pega de lá) e a
+// tela pergunta "Você está no restaurante agora?"; "Sim" usa o GPS (a API troca o do Google se estiver perto).
+import type { Categoria, DadosDoPonto } from "@/data/api/cadastro-restaurante";
 import type { EnderecoDoPonto } from "@/data/api/endereco-ponto";
 import { termoBuscavel } from "@/data/api/publicar";
 
@@ -12,7 +14,15 @@ export type FormularioRestaurante = {
   estouNoLocal: boolean;
   pontoGps: Ponto | null;
   pontoMapa: Ponto | null;
+  /** Modo Google (E5): endereço da sugestão, só exibido (nunca enviado nem guardado). Fora do modo, null. */
+  enderecoGoogle: EnderecoGoogle | null;
+  /** "Você está no restaurante agora?" ainda sem resposta: bloqueia o envio. */
+  perguntaAqui: boolean;
 };
+export type EnderecoGoogle = { rua: string; regiao: string | null };
+
+/** Sugestão do Google que veio sem endereço: a linha ainda diz de onde é o ponto. */
+const ENDERECO_GOOGLE_SEM_TEXTO: EnderecoGoogle = { rua: "Endereço do Google Maps", regiao: null };
 
 /** Limite do nome na API (`@Size(max = 150)`). */
 const NOME_MAXIMO = 150;
@@ -47,25 +57,67 @@ function capitalizar(texto: string): string {
 
 /** O nome vem do que a pessoa digitou na busca, com as iniciais em maiúscula (ela pode editar). */
 export function formularioInicial(termo: string): FormularioRestaurante {
-  return { nome: capitalizar(termo), categoria: "RESTAURANTE", estouNoLocal: true, pontoGps: null, pontoMapa: null };
+  return {
+    nome: capitalizar(termo),
+    categoria: "RESTAURANTE",
+    estouNoLocal: true,
+    pontoGps: null,
+    pontoMapa: null,
+    enderecoGoogle: null,
+    perguntaAqui: false,
+  };
+}
+
+/** "Av. Litorânea, 8 - Quintas do Calhau, São Luís - MA" → rua em cima, o resto embaixo (Figma B3). */
+export function dividirEnderecoGoogle(endereco: string | null): EnderecoGoogle | null {
+  const texto = endereco?.trim() ?? "";
+  if (!texto) return null;
+  const corte = texto.indexOf(" - ");
+  if (corte < 0) return { rua: texto, regiao: null };
+  return { rua: texto.slice(0, corte).trim(), regiao: texto.slice(corte + 3).trim() || null };
+}
+
+/** Lugar novo do Google: o endereço da sugestão marcado e a pergunta aberta (o GPS só depois do "Sim"). */
+export function formularioDoGoogle(termo: string, endereco: string | null): FormularioRestaurante {
+  return {
+    ...formularioInicial(termo),
+    estouNoLocal: false,
+    enderecoGoogle: dividirEnderecoGoogle(endereco) ?? ENDERECO_GOOGLE_SEM_TEXTO,
+    perguntaAqui: true,
+  };
+}
+
+/** Resposta do pop-up: "Sim" marca "Estou no restaurante agora" (pede o GPS); "Não" fica com o endereço do Google. */
+export function responderAqui(f: FormularioRestaurante, sim: boolean): FormularioRestaurante {
+  return { ...f, perguntaAqui: false, estouNoLocal: sim };
 }
 
 export function pontoEscolhido(f: FormularioRestaurante): Ponto | null {
   return f.estouNoLocal ? f.pontoGps : f.pontoMapa;
 }
 
-export function podeAdicionar(f: FormularioRestaurante): boolean {
-  // Mesma regra da API: pelo menos 2 letras ou números depois de normalizar (sem acento, sem pontuação).
-  return termoBuscavel(f.nome) && f.nome.trim().length <= NOME_MAXIMO && pontoEscolhido(f) !== null;
+/** O que vai no cadastro. GPS → APARELHO; pino do mapa → MAPA; endereço do Google marcado → GOOGLE (sem ponto). */
+export function dadosDoPonto(f: FormularioRestaurante): DadosDoPonto | null {
+  if (f.estouNoLocal) return f.pontoGps ? { origemPonto: "APARELHO", ...f.pontoGps } : null;
+  if (f.pontoMapa) return { origemPonto: "MAPA", ...f.pontoMapa };
+  return f.enderecoGoogle ? { origemPonto: "GOOGLE" } : null;
 }
 
-/** GPS negado ou indisponível: desmarca a caixa, o que mostra "Marcar no mapa". */
+export function podeAdicionar(f: FormularioRestaurante): boolean {
+  // Mesma regra da API: pelo menos 2 letras ou números depois de normalizar (sem acento, sem pontuação).
+  return (
+    termoBuscavel(f.nome) && f.nome.trim().length <= NOME_MAXIMO && !f.perguntaAqui && dadosDoPonto(f) !== null
+  );
+}
+
+/** GPS negado ou indisponível: desmarca a caixa, o que mostra "Marcar no mapa" (no modo Google, volta ao endereço do Google). */
 export function semPermissaoDeGps(f: FormularioRestaurante): FormularioRestaurante {
   return { ...f, estouNoLocal: false };
 }
 
 /** Texto curto abaixo da caixa quando ela desmarca sozinha (a pessoa entende por que o mapa apareceu). */
-export function avisoSemGps(motivo: "negada" | "indisponivel"): string {
+export function avisoSemGps(motivo: "negada" | "indisponivel", doGoogle = false): string {
+  if (doGoogle) return "Não conseguimos sua localização; usamos o endereço do Google.";
   return motivo === "negada"
     ? "Sem permissão de localização. Marque o lugar no mapa."
     : "Não deu para achar sua localização. Marque o lugar no mapa.";
@@ -92,6 +144,15 @@ export function opcaoOutroEndereco(
   endereco: EnderecoDoPonto | null,
   buscando: boolean,
 ): OpcaoOutroEndereco {
+  const marcada = !f.estouNoLocal;
+  if (f.pontoMapa === null && f.enderecoGoogle)
+    return {
+      titulo: f.enderecoGoogle.rua,
+      subtitulo: f.enderecoGoogle.regiao,
+      atribuicao: "Google Maps",
+      acao: marcada ? "Mudar" : "Selecionar",
+      marcada,
+    };
   if (f.pontoMapa === null)
     return {
       titulo: "Adicionar outro endereço",
@@ -100,7 +161,6 @@ export function opcaoOutroEndereco(
       acao: "Abrir",
       marcada: false,
     };
-  const marcada = !f.estouNoLocal;
   const acao = marcada ? "Mudar" : "Selecionar";
   if (endereco)
     return { titulo: endereco.rua, subtitulo: endereco.regiao, atribuicao: endereco.atribuicao, acao, marcada };
@@ -123,7 +183,7 @@ export function usarGps(f: FormularioRestaurante): FormularioRestaurante {
   return { ...f, estouNoLocal: true };
 }
 
-/** "Selecionar": usa de novo o ponto já marcado. Sem ponto não há o que selecionar. */
+/** "Selecionar": usa de novo o ponto já marcado (ou o endereço do Google). Sem nenhum, não há o que selecionar. */
 export function usarPontoMapa(f: FormularioRestaurante): FormularioRestaurante {
-  return f.pontoMapa === null ? f : { ...f, estouNoLocal: false };
+  return f.pontoMapa === null && f.enderecoGoogle === null ? f : { ...f, estouNoLocal: false };
 }
