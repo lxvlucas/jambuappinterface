@@ -1,0 +1,10 @@
+// Site web (jambuapp.com) no Cloudflare Workers: só arquivos estáticos do `npx expo export -p web`
+// (app.json → web.output "single"). Qualquer rota sem arquivo volta para o index.html (Expo Router resolve).
+{
+  "name": "jambuappinterface",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
