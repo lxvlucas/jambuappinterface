@@ -740,6 +740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/restaurantes/enderecos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endereco"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/restaurantes/proximos": {
         parameters: {
             query?: never;
@@ -1116,6 +1132,17 @@ export interface components {
             nome: string;
             nota: number;
             preco: number | null;
+        };
+        EnderecoPontoRequest: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+        };
+        EnderecoPontoResponse: {
+            atribuicao: string | null;
+            endereco: string | null;
+            estado: string;
         };
         ExplorarResponse: {
             emAlta: components["schemas"]["MealResponse"][];
@@ -2847,6 +2874,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CadastroRestauranteResponse"];
+                };
+            };
+        };
+    };
+    endereco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnderecoPontoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnderecoPontoResponse"];
                 };
             };
         };

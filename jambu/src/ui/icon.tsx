@@ -39,6 +39,9 @@ const sources = {
   link: require("@/assets/icons/link.svg"),
   location: require("@/assets/icons/location.svg"),
   "map-pin": require("@/assets/icons/map-pin.svg"),
+  // Pino da miniatura do mapa (Figma 08 · B3): colorido no próprio SVG (verde de ação + ponto preto); use sem `color`.
+  // 21,12 × 26,4, com a ponta embaixo no centro.
+  "map-pin-fill": require("@/assets/icons/map-pin-fill.svg"),
   menu: require("@/assets/icons/menu.svg"),
   "message-circle": require("@/assets/icons/message-circle.svg"),
   "more-horizontal": require("@/assets/icons/more-horizontal.svg"),
