@@ -1,5 +1,5 @@
 import { criarCliente } from "@/data/api/cliente";
-import type { MealDto } from "@/data/api/schemas";
+import { sugestoesSchema, type MealDto } from "@/data/api/schemas";
 import { criarFetchFalso } from "@/data/auth/__tests__/fake-api";
 import { buscarRestaurantes, carregarRecentes, criarPublicador, termoBuscavel } from "@/data/api/publicar";
 import type { ReviewDraft } from "@/domain/jambu";
@@ -55,6 +55,32 @@ const rascunho: ReviewDraft = {
   choiceDishId: null,
 };
 
+describe("busca · lista única da API (E3)", () => {
+  const corpo = (resultados: unknown[]) => ({
+    resultados, locais: [], itens: [], estadoExterno: "DISPONIVEL", podeVerMais: false, podeAdicionar: true,
+    tokenSessao: "s1", atribuicaoGoogleMaps: "Google Maps",
+  });
+
+  it("lê o Jambu com nota e o Google com nome e endereço, nessa ordem", () => {
+    const lida = sugestoesSchema.parse(corpo([
+      { tipo: "JAMBU", nome: "Aka Sushi", endereco: "Av. Litorânea, 8, Calhau", restaurante: resumo("r1", "Aka Sushi"),
+        googlePlaceId: null, notaMedia: 4.5, quantidadeAvaliacoes: 3 },
+      { tipo: "GOOGLE", nome: "Akaya", endereco: "Renascença", restaurante: null, googlePlaceId: "gp1", notaMedia: null,
+        quantidadeAvaliacoes: 0 },
+    ]));
+    expect(lida.resultados.map((r) => [r.tipo, r.nome, r.endereco])).toEqual([
+      ["JAMBU", "Aka Sushi", "Av. Litorânea, 8, Calhau"],
+      ["GOOGLE", "Akaya", "Renascença"],
+    ]);
+  });
+
+  it("recusa um tipo que a API não conhece", () => {
+    expect(() => sugestoesSchema.parse(corpo([
+      { tipo: "OUTRO", nome: "X", endereco: null, restaurante: null, googlePlaceId: null, notaMedia: null, quantidadeAvaliacoes: 0 },
+    ]))).toThrow();
+  });
+});
+
 describe("publicar · busca do restaurante", () => {
   it("só busca com 2 letras ou números (a regra da API), sem acento e pontuação contando", () => {
     expect(["", "a", " é ", "!!", "a!"].map(termoBuscavel)).toEqual([false, false, false, false, false]);
@@ -65,7 +91,7 @@ describe("publicar · busca do restaurante", () => {
     const { api, cliente } = montar();
     api.responder("GET /api/restaurantes?termo=caf%C3%A9%20do&tokenSessao=s1", {
       status: 200,
-      corpo: { locais: [resumo("r1", "Café do Porto"), resumo("r2", "Café da Ilha", null)], itens: [], estadoExterno: "TERMO_CURTO",
+      corpo: { resultados: [], locais: [resumo("r1", "Café do Porto"), resumo("r2", "Café da Ilha", null)], itens: [], estadoExterno: "TERMO_CURTO",
         podeVerMais: false, podeAdicionar: true, tokenSessao: "s1", atribuicaoGoogleMaps: null },
     });
     await expect(buscarRestaurantes(cliente, "café do", "s1")).resolves.toEqual({
@@ -84,8 +110,9 @@ describe("publicar · busca do restaurante", () => {
     api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1&ampliar=true", {
       status: 200,
       corpo: {
+        resultados: [],
         locais: [],
-        itens: [{ descricao: "Aka Sushi, Av. dos Holandeses, São Luís", googlePlaceId: "gp1" }],
+        itens: [{ descricao: "Aka Sushi, Av. dos Holandeses, São Luís", googlePlaceId: "gp1", nome: "Aka Sushi", endereco: "Av. dos Holandeses, São Luís" }],
         estadoExterno: "DISPONIVEL",
         podeVerMais: false,
         podeAdicionar: true,

@@ -1592,6 +1592,17 @@ export interface components {
         RestaurantesProximosResponse: {
             itens: components["schemas"]["RestauranteProximo"][];
         };
+        ResultadoBusca: {
+            endereco: string | null;
+            googlePlaceId: string | null;
+            nome: string | null;
+            notaMedia: number | null;
+            /** Format: int64 */
+            quantidadeAvaliacoes: number;
+            restaurante: components["schemas"]["RestauranteResumo"] | null;
+            /** @enum {string} */
+            tipo: "JAMBU" | "GOOGLE";
+        };
         ResumoCurtidas: {
             curtidaPorMim: boolean;
             /** Format: int64 */
@@ -1658,7 +1669,9 @@ export interface components {
         };
         SugestaoLugar: {
             descricao: string;
+            endereco: string | null;
             googlePlaceId: string;
+            nome: string;
         };
         SugestoesEnderecoRequest: {
             termo: string;
@@ -1677,6 +1690,7 @@ export interface components {
             locais: components["schemas"]["RestauranteResumo"][];
             podeAdicionar: boolean;
             podeVerMais: boolean;
+            resultados: components["schemas"]["ResultadoBusca"][];
             /** Format: uuid */
             tokenSessao: string | null;
         };
