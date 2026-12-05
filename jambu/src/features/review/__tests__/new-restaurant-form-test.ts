@@ -2,7 +2,11 @@ import {
   avisoSemGps,
   CATEGORIAS,
   confirmarPontoMapa,
+  dadosDoPonto,
+  dividirEnderecoGoogle,
+  formularioDoGoogle,
   opcaoOutroEndereco,
+  responderAqui,
   usarGps,
   usarPontoMapa,
   formatarDistancia,
@@ -18,7 +22,10 @@ const MAPA = { latitude: -2.49, longitude: -44.25 };
 describe("formulário de novo restaurante", () => {
   test("começa com o termo aparado, Restaurante e a caixa marcada", () => {
     const f = formularioInicial("  aka ");
-    expect(f).toEqual({ nome: "Aka", categoria: "RESTAURANTE", estouNoLocal: true, pontoGps: null, pontoMapa: null });
+    expect(f).toEqual({
+      nome: "Aka", categoria: "RESTAURANTE", estouNoLocal: true, pontoGps: null, pontoMapa: null,
+      enderecoGoogle: null, perguntaAqui: false,
+    });
   });
 
   test("o nome começa com maiúscula em cada palavra, menos nos conectivos do meio", () => {
@@ -136,5 +143,103 @@ describe("opção \"outro endereço\" (Figma B2, B3 e B3b)", () => {
     expect(usarGps(comPonto)).toMatchObject({ estouNoLocal: true, pontoMapa: MAPA });
     expect(usarPontoMapa(usarGps(comPonto))).toMatchObject({ estouNoLocal: false, pontoMapa: MAPA });
     expect(usarPontoMapa(base)).toBe(base);
+  });
+});
+
+// E5: lugar novo vindo de uma sugestão do Google (Figma B3): endereço do Google marcado e a pergunta
+// "Você está no restaurante agora?".
+const LITORANEA = "Av. Litorânea, 8 - Quintas do Calhau, São Luís - MA";
+
+describe("modo Google", () => {
+  test("doGoogleComecaComOEnderecoMarcadoEAPergunta", () => {
+    const f = formularioDoGoogle(" aka sushi", LITORANEA);
+    expect(f.nome).toBe("Aka Sushi");
+    expect(f.estouNoLocal).toBe(false);
+    expect(f.perguntaAqui).toBe(true);
+    expect(f.enderecoGoogle).toEqual({ rua: "Av. Litorânea, 8", regiao: "Quintas do Calhau, São Luís - MA" });
+  });
+
+  test("semResponderNaoDaParaAdicionar", () => {
+    const f = formularioDoGoogle("aka", LITORANEA);
+    expect(podeAdicionar(f)).toBe(false);
+    expect(podeAdicionar(responderAqui(f, false))).toBe(true);
+  });
+
+  test("naoFicaComOEnderecoDoGoogle", () => {
+    const f = responderAqui(formularioDoGoogle("aka", LITORANEA), false);
+    expect(f.perguntaAqui).toBe(false);
+    expect(dadosDoPonto(f)).toEqual({ origemPonto: "GOOGLE" });
+  });
+
+  test("simMarcaEstouAquiENaoMantemOGoogle", () => {
+    const f = responderAqui(formularioDoGoogle("aka", LITORANEA), true);
+    expect(f.estouNoLocal).toBe(true);
+    // Esperando o GPS: ainda não dá para adicionar (nem vai como GOOGLE escondido).
+    expect(dadosDoPonto(f)).toBeNull();
+    expect(dadosDoPonto({ ...f, pontoGps: GPS })).toEqual({ origemPonto: "APARELHO", ...GPS });
+  });
+
+  test("simSemGpsVoltaAoGoogleComAviso", () => {
+    const f = semPermissaoDeGps(responderAqui(formularioDoGoogle("aka", LITORANEA), true));
+    expect(f.estouNoLocal).toBe(false);
+    expect(dadosDoPonto(f)).toEqual({ origemPonto: "GOOGLE" });
+    expect(avisoSemGps("indisponivel", true)).toBe("Não conseguimos sua localização; usamos o endereço do Google.");
+    expect(avisoSemGps("negada", true)).toBe("Não conseguimos sua localização; usamos o endereço do Google.");
+  });
+
+  test("mudarNoMapaMandaOPontoDoMapa", () => {
+    const f = confirmarPontoMapa(responderAqui(formularioDoGoogle("aka", LITORANEA), false), MAPA);
+    expect(dadosDoPonto(f)).toEqual({ origemPonto: "MAPA", ...MAPA });
+  });
+
+  test("selecionarVoltaAoEnderecoDoGoogleDepoisDoGps", () => {
+    const comGps = { ...responderAqui(formularioDoGoogle("aka", LITORANEA), true), pontoGps: GPS };
+    expect(dadosDoPonto(usarPontoMapa(comGps))).toEqual({ origemPonto: "GOOGLE" });
+  });
+
+  test("foraDoModoGoogleComoHoje", () => {
+    const f = { ...formularioInicial("aka"), pontoGps: GPS };
+    expect(dadosDoPonto(f)).toEqual({ origemPonto: "APARELHO", ...GPS });
+    expect(dadosDoPonto(confirmarPontoMapa(f, MAPA))).toEqual({ origemPonto: "MAPA", ...MAPA });
+    expect(dadosDoPonto(formularioInicial("aka"))).toBeNull();
+    expect(dadosDoPonto(semPermissaoDeGps(formularioInicial("aka")))).toBeNull();
+  });
+
+  test("dividirEnderecoGoogle", () => {
+    expect(dividirEnderecoGoogle(LITORANEA)).toEqual({ rua: "Av. Litorânea, 8", regiao: "Quintas do Calhau, São Luís - MA" });
+    expect(dividirEnderecoGoogle(" Rua Grande, Centro ")).toEqual({ rua: "Rua Grande, Centro", regiao: null });
+    expect(dividirEnderecoGoogle(null)).toBeNull();
+    expect(dividirEnderecoGoogle("  ")).toBeNull();
+  });
+
+  test("sugestaoSemEnderecoMostraEnderecoDoGoogleMaps", () => {
+    const f = responderAqui(formularioDoGoogle("aka", null), false);
+    expect(opcaoOutroEndereco(f, null, false).titulo).toBe("Endereço do Google Maps");
+    expect(podeAdicionar(f)).toBe(true);
+  });
+
+  test("opcaoOutroEnderecoNoModoGoogle", () => {
+    const f = responderAqui(formularioDoGoogle("aka", LITORANEA), false);
+    expect(opcaoOutroEndereco(f, null, false)).toEqual({
+      titulo: "Av. Litorânea, 8",
+      subtitulo: "Quintas do Calhau, São Luís - MA",
+      atribuicao: "Google Maps",
+      acao: "Mudar",
+      marcada: true,
+    });
+    expect(opcaoOutroEndereco(usarGps(f), null, false)).toEqual(expect.objectContaining({ acao: "Selecionar", marcada: false }));
+  });
+
+  test("respostaDepoisDeRespondidaNaoMudaNada", () => {
+    // Toque no fundo durante a saída do pop-up chega como "Não" depois do "Sim": não pode desfazer o "Sim".
+    const sim = responderAqui(formularioDoGoogle("aka", LITORANEA), true);
+    expect(responderAqui(sim, false)).toBe(sim);
+  });
+
+  test("mudarEsperandoOPontoDoGoogleMostraQueEstaAbrindo", () => {
+    const f = responderAqui(formularioDoGoogle("aka", LITORANEA), false);
+    expect(opcaoOutroEndereco(f, null, true)).toEqual(
+      expect.objectContaining({ titulo: "Av. Litorânea, 8", subtitulo: "Abrindo o mapa…" }),
+    );
   });
 });

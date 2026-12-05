@@ -11,10 +11,15 @@ import type { components } from "./schema";
 import { cadastroRestauranteSchema, restauranteSchema } from "./schemas";
 
 export type Categoria = components["schemas"]["CadastroRestauranteRequest"]["categoria"];
-export type NovoRestaurante = {
+/**
+ * De onde vem o ponto (E5). GOOGLE: o endereço do Google ficou marcado e a API usa o ponto de lá (o app não manda).
+ * APARELHO/MAPA: o GPS de quem está no lugar ou o pino do mapa. Sem origem: cadastro sem Google, o ponto é o enviado.
+ */
+export type DadosDoPonto =
+  | { origemPonto: "GOOGLE" }
+  | { origemPonto?: "APARELHO" | "MAPA"; latitude: number; longitude: number };
+export type NovoRestaurante = DadosDoPonto & {
   nome: string;
-  latitude: number;
-  longitude: number;
   categoria: Categoria;
   /** Veio de uma sugestão do Google: a API confere o id e guarda só ele (nome e ponto continuam da pessoa). */
   googlePlaceId?: string;
@@ -82,5 +87,7 @@ export function mensagemErroCadastro(erro: unknown): string {
   if (erro instanceof ErroApi && erro.codigo === "fora_da_area") return "O Jambu ainda está só na Grande São Luís.";
   // O limite por dia é configurável na API, que já manda o texto com o número certo.
   if (erro instanceof ErroApi && erro.codigo === "limite_cadastros") return erro.message;
+  if (erro instanceof ErroApi && erro.codigo === "ponto_indisponivel")
+    return "Não foi possível confirmar o endereço do Google. Use “Estou no restaurante agora” ou mude o endereço.";
   return "Não foi possível adicionar o restaurante. Tente de novo.";
 }

@@ -1078,10 +1078,12 @@ export interface components {
             distintosConfirmados?: string[];
             googlePlaceId?: string;
             /** Format: double */
-            latitude: number;
+            latitude?: number;
             /** Format: double */
-            longitude: number;
+            longitude?: number;
             nome: string;
+            /** @enum {string} */
+            origemPonto?: "GOOGLE" | "APARELHO" | "MAPA";
             /** Format: uuid */
             tokenSessao?: string;
         };

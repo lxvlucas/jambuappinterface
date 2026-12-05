@@ -8,44 +8,30 @@ import { PressableScale } from "@/ui/pressable-scale";
 type Props = { termo: string; destaque: boolean; onPress: () => void };
 
 /**
- * Figma 08 · A: não achou → cria o restaurante e segue com a avaliação. Em destaque quando a busca não achou nada;
- * com resultados, vira um link discreto no fim (o lugar da pessoa pode não ser nenhum dos achados).
+ * Figma 08 · A: não achou → cria o restaurante e segue com a avaliação. Sempre o cartão: em destaque (círculo verde)
+ * quando a busca não achou nada; com resultados, a versão sóbria (círculo neutro), no fim da lista.
  */
 export function AddRestaurantRow({ termo, destaque, onPress }: Props) {
   const { colors } = useJambuTheme();
   const rotulo = `Adicionar “${termo}”`;
-  if (!destaque) {
-    return (
-      <PressableScale
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`Não achou? ${rotulo}`}
-        accessibilityHint="Cria o restaurante e segue com a avaliação"
-        style={styles.link}
-      >
-        <AppText variant="reviewAction" tone="action" numberOfLines={1}>
-          {`Não achou? ${rotulo}`}
-        </AppText>
-      </PressableScale>
-    );
-  }
+  const apoio = destaque ? "Crie o restaurante e siga com a avaliação." : "Não achou? Crie o restaurante e siga com a avaliação.";
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={rotulo}
+      accessibilityLabel={`${rotulo}. ${apoio}`}
       accessibilityHint="Cria o restaurante e segue com a avaliação"
       style={[styles.card, { backgroundColor: colors.surface }]}
     >
-      <View style={[styles.icon, { backgroundColor: colors.action }]}>
-        <Icon name="plus" size={20} color={colors.onAction} />
+      <View style={[styles.icon, { backgroundColor: destaque ? colors.action : colors.raised }]}>
+        <Icon name="plus" size={20} color={destaque ? colors.onAction : colors.ink} />
       </View>
       <View style={styles.text}>
         <AppText variant="reviewItem" numberOfLines={1}>
           {rotulo}
         </AppText>
         <AppText variant="reviewItemMeta" tone="muted" numberOfLines={2}>
-          Crie o restaurante e siga com a avaliação.
+          {apoio}
         </AppText>
       </View>
       <Icon name="chevron-right" size={20} color={colors.muted} />
@@ -54,9 +40,8 @@ export function AddRestaurantRow({ termo, destaque, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  link: { minHeight: minTarget, justifyContent: "center", marginTop: space[4] },
   card: {
-    minHeight: 72,
+    minHeight: Math.max(72, minTarget),
     flexDirection: "row",
     alignItems: "center",
     gap: space[12],
