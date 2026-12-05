@@ -1,9 +1,9 @@
-// "Onde fica?" (Figma, seção 08, frame C): a pessoa arrasta o mapa até o restaurante; o pino fica
-// fixo no centro e "Confirmar local" envia o centro. Google Maps (react-native-maps); a chave entra no
+// "Onde fica?" (Figma, seção 08, frames C e C2): a pessoa digita o endereço para chegar na área e arrasta o mapa
+// para ajustar; o pino fica fixo no centro e "Confirmar local" envia o centro. Google Maps (react-native-maps); a chave entra no
 // build pelo app.config.ts. O mapa só aparece em build nativo com a chave (APK do EAS).
 // A posição da pessoa só move o mapa: não é guardada nem logada.
 import { useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Keyboard, Modal, Pressable, StyleSheet, View } from "react-native";
 import MapView, { PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { obterLocalizacaoPrecisa } from "@/data/localizacao";
@@ -14,6 +14,7 @@ import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { ReviewHeader } from "../review-header";
+import { AddressSearch } from "./address-search";
 import { DELTA_RESTAURANTE, podeConfirmar, pontoDaRegiao, regiaoInicial } from "./map-view-state";
 
 export type PickLocationModalProps = {
@@ -58,9 +59,15 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
     if (arrastouDuranteGps.current) return;
     if (resultado === "negada") return setAviso("Sem permissão de localização. Arraste o mapa até o restaurante.");
     if (resultado === "indisponivel") return setAviso("Não deu para achar sua localização. Arraste o mapa até o restaurante.");
-    centro.current = resultado;
+    irPara(resultado);
+  }
+
+  // Sugestão escolhida ou GPS: a câmera voa até lá e conta como "moveu"; o centro é atualizado de novo quando o
+  // mapa para (onRegionChangeComplete), e a pessoa ainda pode arrastar para ajustar.
+  function irPara(ponto: Ponto) {
+    centro.current = ponto;
     setMoveu(true);
-    mapa.current?.animateToRegion({ ...resultado, latitudeDelta: DELTA_RESTAURANTE, longitudeDelta: DELTA_RESTAURANTE }, 800);
+    mapa.current?.animateToRegion({ ...ponto, latitudeDelta: DELTA_RESTAURANTE, longitudeDelta: DELTA_RESTAURANTE }, 800);
   }
 
   return (
@@ -73,6 +80,7 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
           provider={PROVIDER_GOOGLE}
           initialRegion={regiao}
           toolbarEnabled={false}
+          onPress={Keyboard.dismiss}
           rotateEnabled={false}
           pitchEnabled={false}
           onRegionChangeComplete={(nova, detalhes) => {
@@ -90,8 +98,9 @@ function PickLocationContent({ nome, inicial, onConfirm, onClose }: Omit<PickLoc
           </View>
         </View>
         <View pointerEvents="none" style={[styles.hint, { backgroundColor: colors.glass.android }]}>
-          <AppText variant="reviewTiny">Arraste o mapa até o restaurante</AppText>
+          <AppText variant="reviewTiny">Arraste o mapa para ajustar o ponto</AppText>
         </View>
+        <AddressSearch onLocate={irPara} />
       </View>
 
       <View style={[styles.panel, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[8] }]}>
@@ -133,7 +142,8 @@ const styles = StyleSheet.create({
   pinLayer: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   // Sobe meio pino: a ponta de baixo do ícone marca o centro.
   pin: { transform: [{ translateY: -PINO / 2 }] },
-  hint: { position: "absolute", top: space[12], alignSelf: "center", paddingHorizontal: space[12], paddingVertical: space[6], borderRadius: radius.full },
+  // Perto do painel (Figma C): o topo fica para a busca de endereço.
+  hint: { position: "absolute", bottom: radius[24] + space[12], alignSelf: "center", paddingHorizontal: space[12], paddingVertical: space[6], borderRadius: radius.full },
   panel: { paddingHorizontal: space[20], paddingTop: space[20], gap: space[4], borderTopLeftRadius: radius[24], borderTopRightRadius: radius[24], marginTop: -radius[24] },
   confirm: { marginTop: space[12] },
   link: { minHeight: minTarget, alignItems: "center", justifyContent: "center" },

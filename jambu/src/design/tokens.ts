@@ -121,6 +121,8 @@ export const type = {
   reviewBadge: figtree("600", 12, 17),
   reviewOrigin: figtree("600", 15, 20),
   reviewOriginMeta: figtree("400", 12, 16),
+  /** "Abrir", "Mudar", "Selecionar" à direita das opções de "Onde fica" (Figma 08 · B2/B3). */
+  reviewOptionAction: figtree("600", 16, 20),
   reviewDishTitle: figtree("600", 24, 35),
   reviewField: figtree("500", 18, 23),
   reviewRatingValue: figtree("600", 39.6, 57.9),

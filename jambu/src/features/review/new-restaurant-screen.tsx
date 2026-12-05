@@ -1,36 +1,37 @@
-// Figma 08 · B e B2: "Adicionar restaurante". Nome (o que a pessoa buscou), onde fica (GPS ou mapa) e tipo.
+// Figma 08 · B, B2 e B3: "Adicionar restaurante". Nome (o que a pessoa buscou), onde fica (GPS ou mapa) e tipo.
 // "Adicionar e continuar" cria o restaurante (ou mostra os parecidos, frame D) e segue para as fotos.
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mensagemErroCadastro, type Parecido } from "@/data/api/cadastro-restaurante";
 import { obterLocalizacaoPrecisa } from "@/data/localizacao";
 import { useCadastroRestaurante, useEnderecoDoPonto } from "@/data/review-queries";
 import { useJambuTheme } from "@/design/theme";
-import { minTarget } from "@/design/tokens";
 import type { Restaurant } from "@/domain/jambu";
 import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
 import { Chips } from "@/ui/chips";
 import { Enter } from "@/ui/enter";
-import { Icon } from "@/ui/icon";
 import { TextField } from "@/ui/text-field";
 import { HereNowCheckbox } from "./here-now-checkbox";
 import {
   avisoSemGps,
   CATEGORIAS,
+  confirmarPontoMapa,
   formularioInicial,
+  opcaoOutroEndereco,
   podeAdicionar,
   pontoEscolhido,
   semPermissaoDeGps,
+  usarGps,
+  usarPontoMapa,
   type FormularioRestaurante,
 } from "./new-restaurant-form";
+import { OtherAddressOption } from "./other-address-option";
 import { PhotoSourceSheet } from "./photo-source-sheet";
-import { MapPreview } from "./pick-location/map-preview";
 import { PickLocationModal } from "./pick-location/pick-location-modal";
-import { ALTURA_MINIATURA } from "./pick-location/map-view-state";
 import { useReviewDraft } from "./review-draft-context";
 import { ReviewGlow } from "./review-glow";
 import { ReviewHeader } from "./review-header";
@@ -67,8 +68,10 @@ export function NewRestaurantScreen({ termo, google }: Props) {
     setFormulario(mudar);
   };
   const abrirMapa = useCallback(() => setMapaAberto(true), []);
-  // Rua e bairro do ponto confirmado, só para mostrar na miniatura (vem do Google pelo servidor, não é guardado).
-  const endereco = useEnderecoDoPonto(form.estouNoLocal ? null : form.pontoMapa);
+  // Rua e bairro do ponto confirmado, só para mostrar na opção (vem do Google pelo servidor, não é guardado).
+  // Continua aparecendo com o GPS marcado: a opção vira "Selecionar" com o mesmo endereço.
+  const endereco = useEnderecoDoPonto(form.pontoMapa);
+  const outroEndereco = opcaoOutroEndereco(form, endereco.data ?? null, endereco.isFetching);
   const closeSource = useCallback(() => {
     // Fechou a escolha das fotos (ou já seguiu para elas e voltou): pode escolher de novo.
     escolheu.current = false;
@@ -153,42 +156,22 @@ export function NewRestaurantScreen({ termo, google }: Props) {
 
         <Enter index={3} style={styles.section}>
           <AppText variant="reviewLabel">Onde fica</AppText>
-          <HereNowCheckbox
-            checked={form.estouNoLocal}
-            locating={localizando}
-            onToggle={() => {
-              setAvisoGps(null);
-              setForm((atual) => ({ ...atual, estouNoLocal: !atual.estouNoLocal }));
-            }}
-          />
+          <View accessibilityRole="radiogroup">
+            <HereNowCheckbox
+              checked={form.estouNoLocal}
+              locating={localizando}
+              onSelect={() => {
+                setAvisoGps(null);
+                setForm(usarGps);
+              }}
+            />
+            <OtherAddressOption opcao={outroEndereco} onOpenMap={abrirMapa} onSelect={() => setForm(usarPontoMapa)} />
+          </View>
           {avisoGps && !form.estouNoLocal ? (
             <AppText variant="reviewHint" tone="muted" accessibilityLiveRegion="polite">
               {avisoGps}
             </AppText>
           ) : null}
-          {form.estouNoLocal ? null : form.pontoMapa ? (
-            <MapPreview
-              ponto={form.pontoMapa}
-              endereco={endereco.data?.texto ?? null}
-              atribuicao={endereco.data?.atribuicao ?? null}
-              buscandoEndereco={endereco.isFetching}
-              onPress={abrirMapa}
-            />
-          ) : (
-            <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-              <Pressable
-                onPress={abrirMapa}
-                accessibilityRole="button"
-                accessibilityLabel="Marcar no mapa"
-                style={[styles.mapButton, { backgroundColor: colors.action }]}
-              >
-                <Icon name="map-pin" size={18} color={colors.onAction} />
-                <AppText variant="reviewAction" tone="onAction">
-                  Marcar no mapa
-                </AppText>
-              </Pressable>
-            </View>
-          )}
         </Enter>
 
         <Enter index={4} style={styles.section}>
@@ -220,7 +203,7 @@ export function NewRestaurantScreen({ termo, google }: Props) {
         nome={form.nome.trim()}
         inicial={form.pontoMapa ?? form.pontoGps}
         onConfirm={(ponto) => {
-          setForm((atual) => ({ ...atual, pontoMapa: ponto }));
+          setForm((atual) => confirmarPontoMapa(atual, ponto));
           setMapaAberto(false);
         }}
         onClose={() => setMapaAberto(false)}
@@ -245,8 +228,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: margin, paddingTop: 12, gap: 20 },
   intro: { gap: 6 },
   section: { gap: 8 },
-  preview: { height: ALTURA_MINIATURA, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 8 },
-  mapButton: { minHeight: minTarget, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: minTarget / 2 },
   footer: { paddingHorizontal: margin, paddingTop: 8, gap: 8 },
   error: { textAlign: "center" },
 });

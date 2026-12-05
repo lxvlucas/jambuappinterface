@@ -17,11 +17,12 @@ describe("buscarEnderecoDoPonto", () => {
     const { api, cliente } = montar();
     api.responder(ROTA, {
       status: 200,
-      corpo: { endereco: "Av. Litorânea, 8 - Quintas do Calhau", estado: "DISPONIVEL", atribuicao: "Google Maps" },
+      corpo: { rua: "Av. Litorânea, 8", regiao: "Quintas do Calhau, São Luís", estado: "DISPONIVEL", atribuicao: "Google Maps" },
     });
 
     await expect(buscarEnderecoDoPonto(cliente, PONTO)).resolves.toEqual({
-      texto: "Av. Litorânea, 8 - Quintas do Calhau",
+      rua: "Av. Litorânea, 8",
+      regiao: "Quintas do Calhau, São Luís",
       atribuicao: "Google Maps",
     });
     expect(api.chamadas[0]?.corpo).toEqual(PONTO);
@@ -29,16 +30,16 @@ describe("buscarEnderecoDoPonto", () => {
 
   test("sem endereço (limite, fora da área, Google fora do ar): nada a mostrar, sem erro", async () => {
     const { api, cliente } = montar();
-    api.responder(ROTA, { status: 200, corpo: { endereco: null, estado: "AGUARDE", atribuicao: null } });
+    api.responder(ROTA, { status: 200, corpo: { rua: null, regiao: null, estado: "AGUARDE", atribuicao: null } });
 
-    await expect(buscarEnderecoDoPonto(cliente, PONTO)).resolves.toEqual({ texto: null, atribuicao: null });
+    await expect(buscarEnderecoDoPonto(cliente, PONTO)).resolves.toBeNull();
   });
 
   test("endereço sem atribuição não é mostrado (os termos do Google exigem a atribuição)", async () => {
     const { api, cliente } = montar();
-    api.responder(ROTA, { status: 200, corpo: { endereco: "Av. Litorânea", estado: "DISPONIVEL", atribuicao: null } });
+    api.responder(ROTA, { status: 200, corpo: { rua: "Av. Litorânea", regiao: null, estado: "DISPONIVEL", atribuicao: null } });
 
-    await expect(buscarEnderecoDoPonto(cliente, PONTO)).resolves.toEqual({ texto: null, atribuicao: null });
+    await expect(buscarEnderecoDoPonto(cliente, PONTO)).resolves.toBeNull();
   });
 
   test("erro do servidor continua erro (a tela esconde a linha)", async () => {

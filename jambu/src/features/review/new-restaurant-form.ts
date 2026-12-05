@@ -2,6 +2,7 @@
 // "Estou no restaurante agora" marcado usa o GPS; desmarcado, o ponto marcado no mapa.
 // O botão "Adicionar e continuar" só libera com nome e ponto.
 import type { Categoria } from "@/data/api/cadastro-restaurante";
+import type { EnderecoDoPonto } from "@/data/api/endereco-ponto";
 import { termoBuscavel } from "@/data/api/publicar";
 
 export type Ponto = { latitude: number; longitude: number };
@@ -56,4 +57,54 @@ const km = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFra
 /** "a 80 m" / "a 1,2 km" (aviso de parecidos perto). */
 export function formatarDistancia(metros: number): string {
   return metros < 1000 ? `a ${Math.round(metros)} m` : `a ${km.format(metros / 1000)} km`;
+}
+
+/** Figma B2/B3/B3b: a segunda opção de "Onde fica". "Abrir" e "Mudar" abrem o mapa; "Selecionar" volta ao ponto. */
+export type OpcaoOutroEndereco = {
+  titulo: string;
+  subtitulo: string | null;
+  atribuicao: string | null;
+  acao: "Abrir" | "Mudar" | "Selecionar";
+  marcada: boolean;
+};
+
+export function opcaoOutroEndereco(
+  f: FormularioRestaurante,
+  endereco: EnderecoDoPonto | null,
+  buscando: boolean,
+): OpcaoOutroEndereco {
+  if (f.pontoMapa === null)
+    return {
+      titulo: "Adicionar outro endereço",
+      subtitulo: "Marque no mapa onde o restaurante fica.",
+      atribuicao: null,
+      acao: "Abrir",
+      marcada: false,
+    };
+  const marcada = !f.estouNoLocal;
+  const acao = marcada ? "Mudar" : "Selecionar";
+  if (endereco)
+    return { titulo: endereco.rua, subtitulo: endereco.regiao, atribuicao: endereco.atribuicao, acao, marcada };
+  return {
+    titulo: buscando ? "Buscando endereço…" : "Ponto marcado no mapa",
+    subtitulo: null,
+    atribuicao: null,
+    acao,
+    marcada,
+  };
+}
+
+/** Confirmar no mapa escolhe esse ponto, mesmo que o GPS estivesse marcado. */
+export function confirmarPontoMapa(f: FormularioRestaurante, ponto: Ponto): FormularioRestaurante {
+  return { ...f, pontoMapa: ponto, estouNoLocal: false };
+}
+
+/** Volta ao GPS sem apagar o ponto do mapa (a opção vira "Selecionar"). */
+export function usarGps(f: FormularioRestaurante): FormularioRestaurante {
+  return { ...f, estouNoLocal: true };
+}
+
+/** "Selecionar": usa de novo o ponto já marcado. Sem ponto não há o que selecionar. */
+export function usarPontoMapa(f: FormularioRestaurante): FormularioRestaurante {
+  return f.pontoMapa === null ? f : { ...f, estouNoLocal: false };
 }
