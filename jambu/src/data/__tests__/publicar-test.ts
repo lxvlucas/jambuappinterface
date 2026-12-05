@@ -1,5 +1,6 @@
 import { criarCliente } from "@/data/api/cliente";
 import { sugestoesSchema, type MealDto } from "@/data/api/schemas";
+import { BuscaAguarde } from "@/data/api/busca-endereco";
 import { criarFetchFalso } from "@/data/auth/__tests__/fake-api";
 import { buscarRestaurantes, carregarRecentes, criarPublicador, termoBuscavel } from "@/data/api/publicar";
 import type { ReviewDraft } from "@/domain/jambu";
@@ -87,45 +88,99 @@ describe("publicar · busca do restaurante", () => {
     expect(["ab", "Café", " 7a "].map(termoBuscavel)).toEqual([true, true, true]);
   });
 
-  it("busca no catálogo do Jambu pela API, com o token da sessão de busca", async () => {
+  const resposta = (extra: Record<string, unknown>) => ({
+    resultados: [], locais: [], itens: [], estadoExterno: "DISPONIVEL", podeVerMais: false, podeAdicionar: true,
+    tokenSessao: "s1", atribuicaoGoogleMaps: null, ...extra,
+  });
+
+  it("devolve a lista única na ordem da API: Jambu com nota e endereço, Google com nome e endereço", async () => {
     const { api, cliente } = montar();
-    api.responder("GET /api/restaurantes?termo=caf%C3%A9%20do&tokenSessao=s1", {
+    api.responder("GET /api/restaurantes?termo=mister%20burger&tokenSessao=s1", {
       status: 200,
-      corpo: { resultados: [], locais: [resumo("r1", "Café do Porto"), resumo("r2", "Café da Ilha", null)], itens: [], estadoExterno: "TERMO_CURTO",
-        podeVerMais: false, podeAdicionar: true, tokenSessao: "s1", atribuicaoGoogleMaps: null },
+      corpo: resposta({
+        resultados: [
+          { tipo: "JAMBU", nome: "Mister Burger", endereco: "Rua 7, Parque Shalom", restaurante: resumo("r1", "Mister Burger"),
+            googlePlaceId: null, notaMedia: 4.5, quantidadeAvaliacoes: 3 },
+          { tipo: "GOOGLE", nome: "Mister Burger", endereco: "Av. dos Holandeses", restaurante: null, googlePlaceId: "gp1",
+            notaMedia: null, quantidadeAvaliacoes: 0 },
+        ],
+        atribuicaoGoogleMaps: "Google Maps",
+      }),
     });
-    await expect(buscarRestaurantes(cliente, "café do", "s1")).resolves.toEqual({
-      locais: [
-        { id: "r1", name: "Café do Porto", category: "Restaurante", location: "Cohajap" },
-        { id: "r2", name: "Café da Ilha", category: "Restaurante", location: "Rua 7, São Luís" },
+    await expect(buscarRestaurantes(cliente, "mister burger", "s1")).resolves.toEqual({
+      itens: [
+        { tipo: "jambu", restaurant: { id: "r1", name: "Mister Burger", category: "Restaurante", location: "Cohajap" },
+          endereco: "Rua 7, Parque Shalom", nota: 4.5, avaliacoes: 3 },
+        { tipo: "google", googlePlaceId: "gp1", nome: "Mister Burger", endereco: "Av. dos Holandeses" },
       ],
-      google: [],
-      atribuicaoGoogle: null,
-      podeVerMais: false,
+      atribuicaoGoogle: "Google Maps",
+      podeBuscarNoGoogle: false,
     });
   });
 
-  it("traz as sugestões do Google à parte, com a atribuição, e amplia quando pedido", async () => {
+  it("restaurante ligado sem nome próprio usa o nome da linha", async () => {
     const { api, cliente } = montar();
-    api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1&ampliar=true", {
+    api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1", {
       status: 200,
-      corpo: {
-        resultados: [],
-        locais: [],
-        itens: [{ descricao: "Aka Sushi, Av. dos Holandeses, São Luís", googlePlaceId: "gp1", nome: "Aka Sushi", endereco: "Av. dos Holandeses, São Luís" }],
-        estadoExterno: "DISPONIVEL",
-        podeVerMais: false,
-        podeAdicionar: true,
-        tokenSessao: "s1",
-        atribuicaoGoogleMaps: "Google Maps",
-      },
+      corpo: resposta({
+        resultados: [{ tipo: "JAMBU", nome: "Aka Sushi", endereco: "Calhau", restaurante: { ...resumo("r1", "x"), nome: null },
+          googlePlaceId: null, notaMedia: null, quantidadeAvaliacoes: 0 }],
+      }),
     });
-    await expect(buscarRestaurantes(cliente, "aka", "s1", true)).resolves.toEqual({
-      locais: [],
-      google: [{ googlePlaceId: "gp1", descricao: "Aka Sushi, Av. dos Holandeses, São Luís" }],
-      atribuicaoGoogle: "Google Maps",
-      podeVerMais: false,
+    const { itens } = await buscarRestaurantes(cliente, "aka", "s1");
+    expect(itens[0]).toMatchObject({ tipo: "jambu", restaurant: { id: "r1", name: "Aka Sushi" }, nota: null });
+  });
+
+  it("oferece buscar no Google só quando a API pulou o Google, e repete com ampliar", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes?termo=burger&tokenSessao=s1", {
+      status: 200, corpo: resposta({ estadoExterno: "NAO_SOLICITADO", podeVerMais: true }),
     });
+    api.responder("GET /api/restaurantes?termo=burger&tokenSessao=s1&ampliar=true", {
+      status: 200, corpo: resposta({ estadoExterno: "DISPONIVEL", podeVerMais: false }),
+    });
+    api.responder("GET /api/restaurantes?termo=mi&tokenSessao=s1", {
+      status: 200, corpo: resposta({ estadoExterno: "TERMO_CURTO", podeVerMais: false }),
+    });
+    expect((await buscarRestaurantes(cliente, "burger", "s1")).podeBuscarNoGoogle).toBe(true);
+    expect((await buscarRestaurantes(cliente, "burger", "s1", true)).podeBuscarNoGoogle).toBe(false);
+    expect((await buscarRestaurantes(cliente, "mi", "s1")).podeBuscarNoGoogle).toBe(false);
+  });
+
+  it("sem item do Google, não mostra a atribuição", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1", {
+      status: 200, corpo: resposta({ atribuicaoGoogleMaps: "Google Maps" }),
+    });
+    expect((await buscarRestaurantes(cliente, "aka", "s1")).atribuicaoGoogle).toBeNull();
+  });
+
+  it("item do Google sem texto de atribuição da API ainda mostra a atribuição do Google Maps", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1", {
+      status: 200,
+      corpo: resposta({ resultados: [{ tipo: "GOOGLE", nome: "Akaya", endereco: null, restaurante: null, googlePlaceId: "gp1",
+        notaMedia: null, quantidadeAvaliacoes: 0 }] }),
+    });
+    expect((await buscarRestaurantes(cliente, "aka", "s1")).atribuicaoGoogle).toBe("Google Maps");
+  });
+
+  it("restaurante sem nome nenhum (nem o da linha) não vira linha em branco", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1", {
+      status: 200,
+      corpo: resposta({ resultados: [{ tipo: "JAMBU", nome: null, endereco: null, restaurante: { ...resumo("r1", "x"), nome: null },
+        googlePlaceId: null, notaMedia: null, quantidadeAvaliacoes: 0 }] }),
+    });
+    expect((await buscarRestaurantes(cliente, "aka", "s1")).itens).toEqual([]);
+  });
+
+  it("AGUARDE (mais de uma busca por segundo) lança BuscaAguarde para o hook tentar de novo", async () => {
+    const { api, cliente } = montar();
+    api.responder("GET /api/restaurantes?termo=aka&tokenSessao=s1", {
+      status: 200, corpo: resposta({ estadoExterno: "AGUARDE" }),
+    });
+    await expect(buscarRestaurantes(cliente, "aka", "s1")).rejects.toBeInstanceOf(BuscaAguarde);
   });
 
   it("recentes: restaurantes dos meus últimos posts, sem repetir, até 5", async () => {

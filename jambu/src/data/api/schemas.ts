@@ -117,6 +117,11 @@ export const cadastroRestauranteSchema = z.object({
   ),
 }) satisfies z.ZodType<Schemas["CadastroRestauranteResponse"]>;
 
+/** POST /api/restaurantes/proximos: lugares do catálogo perto do ponto, do mais perto ao mais longe. */
+export const proximosSchema = z.object({
+  itens: z.array(z.object({ restaurante: restauranteResumoSchema, distanciaMetros: z.number() })),
+}) satisfies z.ZodType<Schemas["RestaurantesProximosResponse"]>;
+
 /** Uma linha da busca (E3): nome em cima, rua e bairro embaixo; JAMBU com nota, GOOGLE só com o place_id. */
 const resultadoBuscaSchema = z.object({
   tipo: z.enum(["JAMBU", "GOOGLE"]),

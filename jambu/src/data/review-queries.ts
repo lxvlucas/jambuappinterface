@@ -12,9 +12,12 @@ import {
   type SelecaoGoogle,
 } from "./api/cadastro-restaurante";
 import { apiUrl } from "./api/config";
+import { buscarProximos } from "./api/proximos";
 import { buscarRestaurantes, carregarRecentes, termoBuscavel } from "./api/publicar";
 import { carregarRestaurante, feedKeys, mealKeys, restaurantKeys } from "./api/remoto";
 import { contaQuery } from "./conta-queries";
+import { obterLocalizacaoPrecisa, permissaoPrecisa } from "./localizacao";
+import { estadoPerto, validadeDosLugares } from "./perto-de-mim";
 import { usePublicador } from "./publicador-provider";
 import { useDebounced } from "./use-debounced";
 
@@ -37,16 +40,19 @@ export function useRestaurantPicker() {
   });
 }
 
+/** A API aceita 1 busca por segundo por pessoa: AGUARDE tenta de novo depois de 1 s (até 3 vezes). */
+const tentarDeNovoSeAguarde = (tentativas: number, erro: Error) => erro instanceof BuscaAguarde && tentativas < 3;
+
 /**
- * Busca de restaurante no servidor. `searching`: o termo já dá para buscar (2 letras ou números); antes disso a
- * tela mostra os recentes. Enquanto a busca nova não chega, os resultados anteriores ficam na tela.
- * Primeiro o catálogo do Jambu; o Google vem quando não há nada local ou quando a pessoa pede (`verMais`).
+ * Busca de restaurante no servidor (lista única, E4). `searching`: o termo já dá para buscar (2 letras ou números);
+ * antes disso a tela mostra "Você está aqui?" e os recentes. Enquanto a busca nova não chega, a lista anterior fica.
+ * `buscarNoGoogle`: o link "Buscar no Google Maps" quando a API pulou o Google (o catálogo já trouxe 3 ou mais).
  */
 export function useRestaurantSearch(query: string) {
   const cliente = useCliente();
   const [tokenSessao] = useState(randomUUID);
   const termo = useDebounced(query.trim(), ESPERA_BUSCA_MS);
-  // "Ver mais no Google Maps" vale para o termo em que foi pedido; termo novo volta a buscar só no Jambu.
+  // O link vale para o termo em que foi tocado; termo novo volta à regra da API.
   const [ampliadoPara, setAmpliadoPara] = useState<string | null>(null);
   const ampliar = ampliadoPara === termo;
   const busca = useQuery({
@@ -54,24 +60,58 @@ export function useRestaurantSearch(query: string) {
     queryFn: () => buscarRestaurantes(cliente, termo, tokenSessao, ampliar),
     enabled: termoBuscavel(termo),
     placeholderData: keepPreviousData,
-    retry: false,
+    retry: tentarDeNovoSeAguarde,
+    retryDelay: 1000,
   });
   const searching = termoBuscavel(query);
   const dados = searching ? busca.data : undefined;
   return {
     searching,
     tokenSessao,
-    results: dados?.locais ?? [],
-    google: dados?.google ?? [],
+    itens: dados?.itens ?? [],
     atribuicaoGoogle: dados?.atribuicaoGoogle ?? null,
-    podeVerMais: !ampliar && (dados?.podeVerMais ?? false),
-    verMais: () => setAmpliadoPara(termo),
-    ampliando: ampliar && busca.isFetching,
+    podeBuscarNoGoogle: !ampliar && (dados?.podeBuscarNoGoogle ?? false),
+    buscarNoGoogle: () => setAmpliadoPara(termo),
+    buscandoNoGoogle: ampliar && busca.isFetching,
     /** Já há resposta para o termo atual (para dizer "nenhum encontrado" só depois de buscar). */
     settled: searching && termo === query.trim() && busca.isSuccess && !busca.isPlaceholderData,
-    isError: searching && busca.isError,
+    // Só o erro do termo atual: digitar de novo depois de um erro não mostra o aviso antigo.
+    isError: searching && termo === query.trim() && busca.isError,
   };
 }
+
+export type BuscaDeRestaurante = ReturnType<typeof useRestaurantSearch>;
+
+/**
+ * "Você está aqui?" (E4, opção C). Com a localização precisa já concedida, busca sozinho até 3 lugares a ~150 m (só o
+ * banco). Sem ela, "pedir": a tela mostra "Ver lugares perto de mim" e `pedir()` pergunta só no toque. Negada, sem
+ * GPS ou falha: some ("oculto") e a tela segue com os recentes. O ponto não é guardado: fica só no cache em memória.
+ */
+export function usePertoDeMim() {
+  const cliente = useCliente();
+  const client = useQueryClient();
+  const [pedido, setPedido] = useState(false);
+  const permissao = useQuery({ queryKey: ["perto-de-mim", "permissao"], queryFn: () => permissaoPrecisa(), retry: false });
+  const ativo = permissao.data === "concedida" || (pedido && permissao.data === "pedir");
+  const lugares = useQuery({
+    // Fora de ["review"]: publicar a avaliação invalida ["review"], e isso ligaria o GPS de novo.
+    queryKey: ["perto-de-mim", "lugares"],
+    queryFn: ativo
+      ? async () => {
+          const ponto = await obterLocalizacaoPrecisa();
+          // A resposta do diálogo muda a permissão: relê para a próxima abertura.
+          void client.invalidateQueries({ queryKey: ["perto-de-mim", "permissao"] });
+          return typeof ponto === "string" ? null : buscarProximos(cliente, ponto);
+        }
+      : skipToken,
+    staleTime: (query) => validadeDosLugares(query.state.data),
+    retry: false,
+  });
+  const estado = estadoPerto({ permissao: permissao.data, pedido, lugares });
+  return { estado, lugares: lugares.data ?? [], pedir: () => setPedido(true) };
+}
+
+export type PertoDeMim = ReturnType<typeof usePertoDeMim>;
 
 /** Tocar numa sugestão do Google: o restaurante do Jambu (pronto) ou "cadastrar" (lugar novo). */
 export function useSelecaoGoogle() {
@@ -114,9 +154,6 @@ export function useEnderecoDoPonto(ponto: PontoDoMapa | null) {
     retry: false,
   });
 }
-
-/** A API aceita 1 busca por segundo por pessoa: AGUARDE tenta de novo depois de 1 s (até 3 vezes). */
-const tentarDeNovoSeAguarde = (tentativas: number, erro: Error) => erro instanceof BuscaAguarde && tentativas < 3;
 
 /** Espera depois da última tecla na busca de endereço: o Google cobra por pedido sem sessão fechada. */
 const ESPERA_ENDERECO_MS = 500;
