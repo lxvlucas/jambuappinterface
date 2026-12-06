@@ -86,6 +86,20 @@ export function resizeCrop(
   return { x: sx > 0 ? ax : ax - width, y: sy > 0 ? ay : ay - height, width, height };
 }
 
+/** Maior foto que a API guarda (post 3:4: 1080 × 1440; 1:1: 1080 × 1080). */
+const MAX_UPLOAD_WIDTH = 1080;
+const MAX_UPLOAD_HEIGHT = 1440;
+
+/**
+ * Tamanho para enviar a foto recortada: cabe em 1080 × 1440 mantendo a proporção; null se já cabe. Maior que isso a
+ * API só joga fora, mas antes decodifica a foto inteira (memória do Render) e a rede leva mais tempo.
+ */
+export function uploadSize(width: number, height: number): { width: number; height: number } | null {
+  const scale = Math.min(MAX_UPLOAD_WIDTH / width, MAX_UPLOAD_HEIGHT / height);
+  if (scale >= 1) return null;
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
 /** Retângulo final do ImageManipulator.crop: pixels inteiros, sempre dentro da foto. */
 export function cropAction(rect: Rect, imageWidth: number, imageHeight: number) {
   const originX = clamp(Math.round(rect.x), 0, imageWidth - 1);

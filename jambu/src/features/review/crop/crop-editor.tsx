@@ -11,7 +11,7 @@ import { AppText } from "@/ui/app-text";
 import { GlassSurface } from "@/ui/glass/glass-surface";
 import { Icon } from "@/ui/icon";
 import { HeaderAction } from "../review-header";
-import { cropAction, fitRect, moveCrop, presetRect, resizeCrop, type Corner, type Rect } from "./crop-geometry";
+import { cropAction, fitRect, moveCrop, presetRect, resizeCrop, uploadSize, type Corner, type Rect } from "./crop-geometry";
 
 export type EditedPhoto = { uri: string; width: number; height: number };
 
@@ -232,7 +232,10 @@ function CropContent({ uri, onCancel, onDone }: { uri: string; onCancel: () => v
     setBusy(true);
     try {
       const crop = cropAction(geometry.rect.get(), image.width, image.height);
-      const result = await (await ImageManipulator.manipulate(image).crop(crop).renderAsync()).saveAsync({
+      // Já no tamanho que a API guarda: envio mais leve e menos memória no servidor.
+      const size = uploadSize(crop.width, crop.height);
+      const context = ImageManipulator.manipulate(image).crop(crop);
+      const result = await (await (size ? context.resize(size) : context).renderAsync()).saveAsync({
         compress: 0.9,
         format: SaveFormat.JPEG,
       });
