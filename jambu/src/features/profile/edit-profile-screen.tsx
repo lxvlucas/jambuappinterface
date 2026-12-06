@@ -10,7 +10,7 @@ import type { ContaDto } from "@/data/api/schemas";
 import { useConta, useDadosDaConta, useEnviarFotoPerfil, useSalvarPerfil } from "@/data/conta-queries";
 import { useJambuTheme } from "@/design/theme";
 import { CropEditor } from "@/features/review/crop/crop-editor";
-import { motivoErroPublicar } from "@/features/review/publish-error";
+import { explicacaoDaApi, motivoErroPublicar } from "@/features/review/publish-error";
 import { AppText } from "@/ui/app-text";
 import { Avatar } from "@/ui/avatar";
 import { Button } from "@/ui/button";
@@ -18,8 +18,8 @@ import { Icon } from "@/ui/icon";
 import { TextField } from "@/ui/text-field";
 import { showToast } from "@/ui/toast";
 
-/** A API guarda a foto de perfil em retrato 3:4 (como os posts); o círculo mostra o centro dela. */
-const RETRATO = 3 / 4;
+/** Foto de perfil quadrada (a API guarda 1:1), recortada vendo o círculo em que ela aparece no app. */
+const QUADRADA = 1;
 const AVATAR = 96;
 
 /** Editar perfil (Figma "09 · Editar perfil"): foto, nome e bio. Username e e-mail não mudam aqui. */
@@ -148,7 +148,7 @@ function Formulario({ conta }: { conta: ContaDto }) {
           <View style={[styles.error, { backgroundColor: colors.surface }]} accessibilityLiveRegion="polite">
             <Icon name="no-network" size={20} color={colors.ink} />
             <View style={styles.errorText}>
-              <AppText variant="feedBody">Não deu para salvar. Tente de novo.</AppText>
+              <AppText variant="feedBody">{explicacaoDaApi(erro) ?? "Não deu para salvar. Tente de novo."}</AppText>
               <AppText variant="fieldHelp" tone="muted">
                 {motivoErroPublicar(erro)}
               </AppText>
@@ -167,7 +167,8 @@ function Formulario({ conta }: { conta: ContaDto }) {
 
       <CropEditor
         uri={recortando}
-        lockedAspect={RETRATO}
+        lockedAspect={QUADRADA}
+        mask="circle"
         onCancel={() => setRecortando(null)}
         onDone={(editada) => {
           setRecortando(null);

@@ -111,3 +111,32 @@ export function cropAction(rect: Rect, imageWidth: number, imageHeight: number) 
     height: Math.min(Math.round(rect.height), imageHeight - originY),
   };
 }
+
+/** Proporções que a API confere ao pixel (largura : altura em inteiros). Outras seguem livres. */
+const EXACT_RATIOS: { aspect: number; w: number; h: number }[] = [
+  { aspect: 1, w: 1, h: 1 },
+  { aspect: 3 / 4, w: 3, h: 4 },
+];
+/** Largura que a API aceita (post 3:4: 600–1080 × 800–1440; perfil e capa 1:1: 600–1080). */
+const MIN_UPLOAD_WIDTH = 600;
+
+type CropRect = ReturnType<typeof cropAction>;
+export type FinalCrop = { crop: CropRect; resize: { width: number; height: number } | null };
+
+/**
+ * Corte e tamanho finais da foto. Em 1:1 e 3:4 o corte sai na proporção exata (múltiplo de 3 × 4, ou quadrado: só
+ * encolhe, nunca sai da foto) e o tamanho fica entre 600 e 1080 de largura, ampliando a foto pequena: a API confere a
+ * proporção ao pixel e recusa abaixo do mínimo. Livre e 9:16: o corte arredondado e a redução de `uploadSize`.
+ */
+export function finalCrop(rect: Rect, imageWidth: number, imageHeight: number, aspect: number | null): FinalCrop {
+  const crop = cropAction(rect, imageWidth, imageHeight);
+  const exact = aspect === null ? undefined : EXACT_RATIOS.find((r) => Math.abs(r.aspect - aspect) < 1e-6);
+  if (!exact) return { crop, resize: uploadSize(crop.width, crop.height) };
+
+  const k = Math.max(1, Math.min(Math.floor(crop.width / exact.w), Math.floor(crop.height / exact.h)));
+  const exactCrop = { ...crop, width: k * exact.w, height: k * exact.h };
+  const minK = Math.ceil(MIN_UPLOAD_WIDTH / exact.w);
+  const maxK = Math.floor(MAX_UPLOAD_WIDTH / exact.w);
+  const outK = Math.min(maxK, Math.max(minK, k));
+  return { crop: exactCrop, resize: outK === k ? null : { width: outK * exact.w, height: outK * exact.h } };
+}

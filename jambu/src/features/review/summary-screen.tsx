@@ -17,7 +17,7 @@ import { showToast } from "@/ui/toast";
 import { canPublish, remainingSlots } from "./draft";
 import { DishRow } from "./dish-row";
 import { PhotoSourceSheet } from "./photo-source-sheet";
-import { motivoErroPublicar } from "./publish-error";
+import { explicacaoDaApi, motivoErroPublicar } from "./publish-error";
 import { DishSheet, LinkSheet, ReviewInput, ReviewToolbar, useReviewEditor } from "./review-editor";
 import { useReviewDraft } from "./review-draft-context";
 import { ReviewGlow } from "./review-glow";
@@ -119,7 +119,10 @@ export function SummaryScreen() {
           <GlassSurface variant="frost" style={styles.error}>
             <Icon name="no-network" size={20} color={colors.ink} />
             <View style={styles.errorText}>
-              <AppText variant="reviewHint">Não deu para publicar.{"\n"}Sua avaliação continua aqui.</AppText>
+              <AppText variant="reviewHint">
+                Não deu para publicar.{"\n"}
+                {explicacaoDaApi(publish.error) ?? "Sua avaliação continua aqui."}
+              </AppText>
               <AppText variant="reviewItemMeta" tone="muted" numberOfLines={2}>
                 {motivoErroPublicar(publish.error)}
               </AppText>
