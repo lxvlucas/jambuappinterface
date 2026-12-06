@@ -14,9 +14,10 @@
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* Fundo da página = cor/fundo do app: nada aparece em outra cor atrás das barras do navegador. */
+      /* --altura-visivel: só com o teclado aberto (src/ui/teclado-web.ts), a área acima dele. */
       html,
       body {
-        height: 100%;
+        height: var(--altura-visivel, 100%);
         background-color: #000000;
       }
       @media (prefers-color-scheme: light) {
@@ -29,7 +30,7 @@
       @supports (height: 100dvh) {
         html,
         body {
-          height: 100dvh;
+          height: var(--altura-visivel, 100dvh);
         }
       }
       /* These styles disable body scrolling if you are using <ScrollView> */

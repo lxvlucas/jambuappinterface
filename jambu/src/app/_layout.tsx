@@ -15,6 +15,7 @@ import { JambuThemeProvider, useJambuTheme } from "@/design/theme";
 import type { ErrorBoundaryProps } from "expo-router";
 import { RouteError } from "@/features/route-error/route-error";
 import { DesktopShell } from "@/ui/desktop-shell";
+import { acompanharTeclado, type JanelaComTeclado } from "@/ui/teclado-web";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -130,6 +131,8 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     Figtree: require("@/assets/fonts/Figtree.ttf"),
   });
+  // Web: o teclado do Safari do iPhone não encolhe a página (o react-native-keyboard-controller só age no celular).
+  useEffect(() => (Platform.OS === "web" ? acompanharTeclado(window as unknown as JanelaComTeclado) : undefined), []);
   // A splash some no RootNavigator, quando a sessão já sabe se entra ou não.
   if (!loaded && !error) return null;
   return (
