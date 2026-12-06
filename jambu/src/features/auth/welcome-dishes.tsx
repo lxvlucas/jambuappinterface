@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
-import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { useReducedMotion, type CSSStyle } from "react-native-reanimated";
 import { cssEaseOut } from "@/design/easing";
 import { useJambuTheme } from "@/design/theme";
 import { formatRating } from "@/domain/jambu";
 import { AppText } from "@/ui/app-text";
 import { Stars } from "@/ui/stars";
+import { useContentWidth } from "@/ui/shell-layout";
 
 // Figma "Login · 01 · Boas-vindas" › Pratos: dois "Jambu / Prato" de 210 × 256, inclinados -6° e
 // +5°, centros a ±45 do meio da tela (medidos na tela de 393). Abaixo de 393 tudo escala junto.
@@ -82,7 +83,7 @@ function entrance(dish: Dish, reduced: boolean): CSSStyle<ViewStyle> {
 
 /** Os dois pratos inclinados das boas-vindas. Decorativos: fora do leitor de tela. */
 export function WelcomeDishes() {
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const reduced = useReducedMotion();
   const scale = Math.min(1, width / designWidth);
   return (

@@ -1,7 +1,7 @@
 import { FlashList } from "@shopify/flash-list";
 import { router } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View, type TextInput } from "react-native";
+import { Keyboard, Pressable, StyleSheet, View, type TextInput } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useToggleLike, useToggleSave } from "@/data/feed-queries";
@@ -23,6 +23,7 @@ import { MealActions } from "./meal-actions";
 import { OverallGauge } from "./overall-gauge";
 import { ReviewBody } from "./review-body";
 import { pushOnce } from "@/ui/navigate";
+import { useContentWidth } from "@/ui/shell-layout";
 
 type Props = { id: string; backLabel: string };
 
@@ -55,7 +56,7 @@ function PostHeader({ detail, backLabel, onOpenDish }: {
   const like = useToggleLike();
   const save = useToggleSave();
   const { colors } = useJambuTheme();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const { meal } = detail;
   const commentCount = meal.comments.length;
   return (

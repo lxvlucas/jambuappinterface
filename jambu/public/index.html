@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- Template do web.output "single" (copiado do Expo CLI). viewport-fit=cover: no iPhone o app
+         desenha até a borda, atrás da barra flutuante do Safari, em vez de uma faixa separada;
+         a navbar sobe pela área segura (env(safe-area-inset-bottom), lida pelo safe-area-context). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <!-- Cor da barra do navegador = cor/fundo (tokens.ts). O tema escolhido no app a atualiza. -->
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <title>%WEB_TITLE%</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* Fundo da página = cor/fundo do app: nada aparece em outra cor atrás das barras do navegador. */
+      html,
+      body {
+        height: 100%;
+        background-color: #000000;
+      }
+      @media (prefers-color-scheme: light) {
+        html,
+        body {
+          background-color: #ffffff;
+        }
+      }
+      /* dvh acompanha a barra do navegador que aparece e some; 100% fica de reserva. */
+      @supports (height: 100dvh) {
+        html,
+        body {
+          height: 100dvh;
+        }
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Ative o JavaScript para usar o Jambu.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

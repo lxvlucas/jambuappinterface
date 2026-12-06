@@ -1,6 +1,6 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useEffect, useRef, useState } from "react";
-import { Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -21,6 +21,7 @@ import { cardContentWidth, FeedCard } from "./feed-card";
 import { FeedTabs, FeedTop, feedTopHeight } from "./feed-header";
 import { FeedSkeleton, StateMessage } from "./feed-states";
 import { headerOffset } from "./header-offset";
+import { useContentWidth } from "@/ui/shell-layout";
 
 // A FlashList precisa ser um componente animado para receber o scroll handler em worklet.
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<FeedItem>);
@@ -57,7 +58,7 @@ export function FeedScreen() {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const navInset = useNavBarInset();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const [tab, setTab] = useState<FeedTab>("forYou");
   const feed = useFeed(tab);
   const like = useToggleLike();

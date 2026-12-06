@@ -5,6 +5,7 @@ import { NavBar } from "@/ui/nav-bar";
 import { ToastHost } from "@/ui/toast";
 import type { ErrorBoundaryProps } from "expo-router";
 import { RouteError } from "@/features/route-error/route-error";
+import { useShellLayout } from "@/ui/shell-layout";
 
 // A navbar real fica fora do TabList (padrão "TabList escondido" da doc do expo-router/ui):
 // assim ela pode ter o botão Avaliar, que abre um modal e não é uma aba.
@@ -15,11 +16,13 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 export default function TabsLayout() {
+  // No PC (web larga), a navegação é a SideNav da coluna da esquerda (DesktopShell).
+  const { desktop } = useShellLayout();
   if (Platform.OS === "ios") return <NativeTabBar />;
   return (
     <Tabs style={styles.root}>
       <TabSlot />
-      <NavBar />
+      {desktop ? null : <NavBar />}
       <ToastHost />
       <TabList style={styles.hidden}>
         <TabTrigger name="index" href="/" />

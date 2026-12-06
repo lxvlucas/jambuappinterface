@@ -21,11 +21,13 @@ import { Icon, type IconName } from "./icon";
 import { navBarLayout, reviewSlot, slotCenter, slotCount, tabAt } from "./nav-bar-geometry";
 import { emitTabReselect } from "./tab-reselect";
 import { pushOnce } from "./navigate";
+import { shellLayout } from "./shell-layout";
 
 const sideMargin = 8;
 // Android: a navbar fica um pouco acima da barra de gestos (ajuste do Lucas no S24; mude aqui).
 const androidLift = Platform.OS === "android" ? 10 : 0;
 const longPressMs = 250;
+const desktopBottomGap = 24;
 const liftScale = 1.3; // passa da altura da navbar (pílula 52 × 1,3 ≈ 68 > 56)
 // Figma: "Seleção desliza 240 ms com spring (sem bounce)". O soltar usa a velocidade do dedo.
 const slide = { duration: 240, dampingRatio: 1 } as const;
@@ -39,6 +41,8 @@ const settle = { duration: 300, dampingRatio: 1 } as const;
 export function useNavBarInset() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  // No PC não há navbar embaixo (a navegação fica na coluna da esquerda).
+  if (shellLayout(width, Platform.OS).desktop) return insets.bottom + desktopBottomGap;
   return navBarLayout(width, Platform.OS).height + insets.bottom + androidLift;
 }
 

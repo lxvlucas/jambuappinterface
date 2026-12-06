@@ -1,9 +1,10 @@
 import { FlashList } from "@shopify/flash-list";
 import type { ReactElement } from "react";
-import { type RefreshControlProps, useWindowDimensions, View } from "react-native";
+import { type RefreshControlProps, View } from "react-native";
 import type { Meal } from "@/domain/jambu";
 import { pushOnce } from "@/ui/navigate";
 import { MealTile, tileColumns, tileGap } from "./meal-tile";
+import { useContentWidth } from "@/ui/shell-layout";
 
 type Props = {
   meals: readonly Meal[];
@@ -26,7 +27,7 @@ const margin = 16;
 
 /** Grade de meals em 3 colunas (Figma "Grade de meals"): margens de 16, vão de 4, lista virtualizada. */
 export function MealGrid({ meals, caption, header, empty, bottomInset, backLabel, refreshControl, onEndReached }: Props) {
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const tileWidth = (width - margin * 2 - tileGap * (tileColumns - 1)) / tileColumns;
   const open = (id: string) => pushOnce({ pathname: "/meal/[id]", params: { id, from: backLabel } });
   return (

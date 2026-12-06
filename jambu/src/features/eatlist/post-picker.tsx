@@ -1,7 +1,7 @@
 import { FlashList } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { usePickerData, type PickerData, type RestaurantRow } from "@/data/eatlist-queries";
 import { useJambuTheme } from "@/design/theme";
 import { neighborhoodOf } from "@/domain/explore";
@@ -15,6 +15,7 @@ import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { TabBar } from "@/ui/tab-bar";
 import { ListCoverView } from "./list-cover-view";
+import { useContentWidth } from "@/ui/shell-layout";
 
 type Tab = "mine" | "saved";
 const tabs: { value: Tab; label: string }[] = [
@@ -157,7 +158,7 @@ type Props = {
  */
 export function PostPicker({ mode, photo = null, targetCover, already = [], actionLabel, submitting, error, onSubmit }: Props) {
   const { colors } = useJambuTheme();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const query = usePickerData();
   const [tab, setTab] = useState<Tab>("mine");
   const [selection, setSelection] = useState<PickItem[]>([]);
