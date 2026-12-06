@@ -11,6 +11,7 @@ import { AppText } from "@/ui/app-text";
 import { BottomSheet } from "@/ui/bottom-sheet";
 import { Enter } from "@/ui/enter";
 import { Icon } from "@/ui/icon";
+import { pushOnce } from "@/ui/navigate";
 import { SettingsGroup, SettingsRow, SettingsToggleRow } from "./settings-rows";
 
 const themes: { value: ThemePreference; label: string }[] = [
@@ -19,7 +20,7 @@ const themes: { value: ThemePreference; label: string }[] = [
   { value: "light", label: "Claro" },
 ];
 const themeLabel = (value: ThemePreference) => themes.find((theme) => theme.value === value)!.label;
-const needsLogin = "Disponível em breve.";
+const needsLogin = "E-mail e senha: disponível em breve.";
 
 function ThemeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { colors, preference, setPreference } = useJambuTheme();
@@ -73,7 +74,7 @@ export function SettingsScreen() {
       </Enter>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <SettingsGroup title="Conta" footer={needsLogin}>
-          <SettingsRow label="Editar perfil" disabled />
+          <SettingsRow label="Editar perfil" onPress={() => pushOnce("/edit-profile")} />
           <SettingsRow label="E-mail" disabled />
           <SettingsRow label="Senha" disabled />
         </SettingsGroup>

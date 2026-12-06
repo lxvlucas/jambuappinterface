@@ -52,14 +52,11 @@ function ProfileHeader({ profile }: { profile: Profile }) {
       </Enter>
       <Enter index={3} style={styles.actions}>
         {mine ? (
-          // "Editar perfil" ainda não tem tela no Figma: visível e desabilitado (o motivo fica no rótulo do leitor).
           <Button
             label="Editar perfil"
             variant="outline"
             size="small"
-            disabled
-            onPress={() => {}}
-            accessibilityHint="Em breve"
+            onPress={() => pushOnce("/edit-profile")}
             style={styles.flex}
           />
         ) : (

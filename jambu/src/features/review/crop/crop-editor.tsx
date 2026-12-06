@@ -143,6 +143,8 @@ type Props = {
   uri: string | null;
   onCancel: () => void;
   onDone: (photo: EditedPhoto) => void;
+  /** Proporção fixa (largura ÷ altura), sem os botões de proporção. Ex.: 3 / 4 na foto de perfil. */
+  lockedAspect?: number;
 };
 
 /**
@@ -150,30 +152,30 @@ type Props = {
  * cantos para corte livre, proporções prontas (1:1, 3:4, 9:16) e girar 90°. O corte e o giro só
  * viram arquivo ao concluir; recortar de novo parte da foto original.
  */
-export function CropEditor({ uri, onCancel, onDone }: Props) {
+export function CropEditor({ uri, onCancel, onDone, lockedAspect }: Props) {
   return (
     <Modal visible={uri !== null} animationType="fade" presentationStyle="fullScreen" onRequestClose={onCancel}>
       <GestureHandlerRootView style={styles.fill}>
-        <DarkSurface>{uri ? <CropContent uri={uri} onCancel={onCancel} onDone={onDone} /> : null}</DarkSurface>
+        <DarkSurface>{uri ? <CropContent uri={uri} onCancel={onCancel} onDone={onDone} lockedAspect={lockedAspect} /> : null}</DarkSurface>
       </GestureHandlerRootView>
     </Modal>
   );
 }
 
-function CropContent({ uri, onCancel, onDone }: { uri: string; onCancel: () => void; onDone: (photo: EditedPhoto) => void }) {
+function CropContent({ uri, onCancel, onDone, lockedAspect }: Omit<Props, "uri"> & { uri: string }) {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const [image, setImage] = useState<ImageRef | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [aspect, setAspect] = useState<number | null>(null);
+  const [aspect, setAspect] = useState<number | null>(lockedAspect ?? null);
   const [stage, setStage] = useState({ width: 0, height: 0 });
 
   const geometry: Geometry = {
     rect: useSharedValue<Rect>({ x: 0, y: 0, width: 1, height: 1 }),
     fit: useSharedValue({ x: 0, y: 0, width: 0, height: 0, scale: 1 }),
     size: useSharedValue({ width: 1, height: 1 }),
-    aspect: useSharedValue<number | null>(null),
+    aspect: useSharedValue<number | null>(lockedAspect ?? null),
     start: useSharedValue<Rect>({ x: 0, y: 0, width: 1, height: 1 }),
   };
 
@@ -293,8 +295,8 @@ function CropContent({ uri, onCancel, onDone }: { uri: string; onCancel: () => v
       </View>
 
       <View style={[styles.tools, { paddingBottom: insets.bottom + 16 }]}>
-        <View style={styles.presets} accessibilityRole="radiogroup">
-          {presets.map((preset) => {
+        <View style={styles.presets} accessibilityRole={lockedAspect === undefined ? "radiogroup" : undefined}>
+          {(lockedAspect === undefined ? presets : []).map((preset) => {
             const selected = preset.aspect === aspect;
             return (
               <Pressable

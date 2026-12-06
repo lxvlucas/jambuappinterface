@@ -18,7 +18,7 @@ import { RouteError } from "@/features/route-error/route-error";
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Rotas que exigem sessão (o guard leva ao login quando ela acaba). O login só existe sem sessão. */
-const ROTAS_COM_SESSAO = ["meal/[id]", "restaurant/[id]", "user/[id]", "list/[id]", "notifications", "settings"] as const;
+const ROTAS_COM_SESSAO = ["meal/[id]", "restaurant/[id]", "user/[id]", "list/[id]", "notifications", "settings", "edit-profile"] as const;
 
 function RootNavigator() {
   const { colors, dark } = useJambuTheme();

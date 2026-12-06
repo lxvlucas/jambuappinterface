@@ -17,6 +17,7 @@ type Props = Omit<TextInputProps, "style" | "secureTextEntry"> & {
 
 /**
  * "Jambu / Campo" (Figma): rótulo acima, caixa pill de 52 em cor/superficie, ajuda ou erro abaixo.
+ * Com `multiline`, a caixa tem 120 de altura mínima e cresce com o texto.
  * Estados: padrão (borda cor/linha 1), foco (cor/acao 1,5) e erro (cor/erro 1,5). A borda não
  * anima: o foco troca dezenas de vezes num formulário e a mudança imediata lê melhor.
  */
@@ -35,6 +36,7 @@ export function TextField({ label, help, error, secret = false, inputRef, onFocu
       <View
         style={[
           styles.box,
+          input.multiline && styles.boxMultiline,
           { backgroundColor: colors.surface, borderColor, borderWidth: error || focused ? 1.5 : 1 },
         ]}
       >
@@ -55,7 +57,7 @@ export function TextField({ label, help, error, secret = false, inputRef, onFocu
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[typography.fieldValue, styles.input, { color: colors.ink }]}
+          style={[typography.fieldValue, styles.input, input.multiline && styles.inputMultiline, { color: colors.ink }]}
         />
         {secret ? (
           <Pressable
@@ -96,4 +98,7 @@ const styles = StyleSheet.create({
   // Sem padding vertical: a caixa já tem 52 e o texto centraliza nela.
   // outlineWidth 0: na web o navegador desenhava o próprio contorno de foco por cima da borda.
   input: { flex: 1, height: "100%", paddingVertical: 0, outlineWidth: 0, outlineColor: "transparent" },
+  // Multilinha (Bio): caixa de 120 que cresce com o texto, cantos de 20 e o texto começando no alto.
+  boxMultiline: { height: undefined, minHeight: 120, borderRadius: 20, paddingVertical: 14, alignItems: "flex-start" },
+  inputMultiline: { height: undefined, alignSelf: "stretch", textAlignVertical: "top" },
 });
