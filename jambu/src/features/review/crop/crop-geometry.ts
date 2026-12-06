@@ -126,12 +126,13 @@ export type FinalCrop = { crop: CropRect; resize: { width: number; height: numbe
 /**
  * Corte e tamanho finais da foto. Em 1:1 e 3:4 o corte sai na proporção exata (múltiplo de 3 × 4, ou quadrado: só
  * encolhe, nunca sai da foto) e o tamanho fica entre 600 e 1080 de largura, ampliando a foto pequena: a API confere a
- * proporção ao pixel e recusa abaixo do mínimo. Livre e 9:16: o corte arredondado e a redução de `uploadSize`.
+ * proporção ao pixel e recusa abaixo do mínimo. Livre e 9:16: o corte arredondado, cabendo em 1080 × 1440 e com o
+ * lado menor de pelo menos 600 (ampliando a foto pequena), como a API pede para o post.
  */
 export function finalCrop(rect: Rect, imageWidth: number, imageHeight: number, aspect: number | null): FinalCrop {
   const crop = cropAction(rect, imageWidth, imageHeight);
   const exact = aspect === null ? undefined : EXACT_RATIOS.find((r) => Math.abs(r.aspect - aspect) < 1e-6);
-  if (!exact) return { crop, resize: uploadSize(crop.width, crop.height) };
+  if (!exact) return { crop, resize: postSize(crop.width, crop.height) };
 
   const k = Math.max(1, Math.min(Math.floor(crop.width / exact.w), Math.floor(crop.height / exact.h)));
   const exactCrop = { ...crop, width: k * exact.w, height: k * exact.h };
@@ -139,4 +140,22 @@ export function finalCrop(rect: Rect, imageWidth: number, imageHeight: number, a
   const maxK = Math.floor(MAX_UPLOAD_WIDTH / exact.w);
   const outK = Math.min(maxK, Math.max(minK, k));
   return { crop: exactCrop, resize: outK === k ? null : { width: outK * exact.w, height: outK * exact.h } };
+}
+
+/** O post aceita de 9:16 (a mais alta) a 16:9 (a mais larga), como a API (V27, 06/12). */
+export function withinPostRange(width: number, height: number): boolean {
+  return width * 16 >= height * 9 && width * 9 <= height * 16;
+}
+
+/** Cabe em 1080 × 1440; lado menor abaixo de 600 é ampliado até 600. null se já está dentro. */
+function postSize(width: number, height: number): { width: number; height: number } | null {
+  const shrink = uploadSize(width, height);
+  if (shrink) return shrink;
+  const shortSide = Math.min(width, height);
+  if (shortSide >= MIN_UPLOAD_WIDTH) return null;
+  const scale = MIN_UPLOAD_WIDTH / shortSide;
+  return {
+    width: width === shortSide ? MIN_UPLOAD_WIDTH : Math.round(width * scale),
+    height: height === shortSide ? MIN_UPLOAD_WIDTH : Math.round(height * scale),
+  };
 }

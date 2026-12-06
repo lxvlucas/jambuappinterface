@@ -11,7 +11,7 @@ import { AppText } from "@/ui/app-text";
 import { GlassSurface } from "@/ui/glass/glass-surface";
 import { Icon } from "@/ui/icon";
 import { HeaderAction } from "../review-header";
-import { finalCrop, fitRect, moveCrop, presetRect, resizeCrop, type Corner, type Rect } from "./crop-geometry";
+import { finalCrop, fitRect, moveCrop, presetRect, resizeCrop, withinPostRange, type Corner, type Rect } from "./crop-geometry";
 
 export type EditedPhoto = { uri: string; width: number; height: number };
 
@@ -191,6 +191,8 @@ function CropContent({ uri, onCancel, onDone, lockedAspect, mask }: Omit<Props, 
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [aspect, setAspect] = useState<number | null>(lockedAspect ?? null);
+  /** Corte fora do que a API aceita (9:16 a 16:9): avisa aqui em vez de a publicação falhar depois. */
+  const [outOfRange, setOutOfRange] = useState(false);
   const [stage, setStage] = useState({ width: 0, height: 0 });
 
   const geometry: Geometry = {
@@ -253,10 +255,16 @@ function CropContent({ uri, onCancel, onDone, lockedAspect, mask }: Omit<Props, 
 
   const done = async () => {
     if (!image || busy) return;
+    // 1:1 e 3:4 saem na proporção exata e no tamanho que a API guarda (ela confere ao pixel); envio mais leve.
+    const { crop, resize } = finalCrop(geometry.rect.get(), image.width, image.height, aspect);
+    if (!withinPostRange(crop.width, crop.height)) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setOutOfRange(true);
+      return;
+    }
+    setOutOfRange(false);
     setBusy(true);
     try {
-      // 1:1 e 3:4 saem na proporção exata e no tamanho que a API guarda (ela confere ao pixel); envio mais leve.
-      const { crop, resize } = finalCrop(geometry.rect.get(), image.width, image.height, aspect);
       const context = ImageManipulator.manipulate(image).crop(crop);
       const result = await (await (resize ? context.resize(resize) : context).renderAsync()).saveAsync({
         compress: 0.9,
@@ -315,6 +323,11 @@ function CropContent({ uri, onCancel, onDone, lockedAspect, mask }: Omit<Props, 
         ) : null}
       </View>
 
+      {outOfRange ? (
+        <AppText variant="reviewItemMeta" tone="error" style={styles.warning} accessibilityLiveRegion="polite">
+          O corte precisa ficar entre 9:16 (alto) e 16:9 (largo). Ajuste os cantos ou escolha uma proporção.
+        </AppText>
+      ) : null}
       <View style={[styles.tools, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.presets} accessibilityRole={lockedAspect === undefined ? "radiogroup" : undefined}>
           {(lockedAspect === undefined ? presets : []).map((preset) => {
@@ -325,6 +338,7 @@ function CropContent({ uri, onCancel, onDone, lockedAspect, mask }: Omit<Props, 
                 onPress={() => {
                   void Haptics.selectionAsync();
                   setAspect(preset.aspect);
+                  setOutOfRange(false);
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
@@ -366,5 +380,6 @@ const styles = StyleSheet.create({
   arm: { position: "absolute", width: handleArm, height: handleArm },
   tools: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 12 },
   presets: { flex: 1, flexDirection: "row", gap: 8 },
+  warning: { paddingHorizontal: 20, paddingTop: 8, textAlign: "center" },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

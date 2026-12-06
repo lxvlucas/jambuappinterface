@@ -1,4 +1,4 @@
-import { cropAction, finalCrop, fitRect, moveCrop, presetRect, resizeCrop, uploadSize } from "@/features/review/crop/crop-geometry";
+import { cropAction, finalCrop, fitRect, moveCrop, presetRect, resizeCrop, uploadSize, withinPostRange } from "@/features/review/crop/crop-geometry";
 
 // A API guarda no máximo 1080 × 1440 (post 3:4) e 1080 × 1080 (1:1): mandar maior só gasta rede e a memória do
 // servidor (512 MB no Render), que decodifica a foto inteira.
@@ -171,9 +171,35 @@ describe("finalCrop · corte e tamanho finais exatos para a API", () => {
     expect(crop.width * 4).toBe(crop.height * 3);
   });
 
-  it("livre e 9:16 seguem como antes (cropAction + uploadSize)", () => {
+  it("9:16 grande: cabe em 1080 × 1440 (810 × 1440)", () => {
     const rect = { x: 0, y: 0, width: 1350.4, height: 2400.2 };
-    expect(finalCrop(rect, 3000, 3000, null)).toEqual({ crop: cropAction(rect, 3000, 3000), resize: uploadSize(1350, 2400) });
-    expect(finalCrop(rect, 3000, 3000, 9 / 16)).toEqual({ crop: cropAction(rect, 3000, 3000), resize: uploadSize(1350, 2400) });
+    expect(finalCrop(rect, 3000, 3000, 9 / 16)).toEqual({ crop: cropAction(rect, 3000, 3000), resize: { width: 810, height: 1440 } });
+  });
+
+  // 06/12: o post aceita qualquer proporção de 9:16 a 16:9 (lado menor ≥ 600, cabendo em 1080 × 1440).
+  it("livre 4:3 deitada grande: reduz para caber (1080 × 810)", () => {
+    expect(finalCrop({ x: 0, y: 0, width: 4000, height: 3000 }, 4000, 3000, null).resize).toEqual({ width: 1080, height: 810 });
+  });
+
+  it("livre pequena (500 × 400): amplia até o lado menor ter 600 (750 × 600)", () => {
+    expect(finalCrop({ x: 0, y: 0, width: 500, height: 400 }, 500, 400, null).resize).toEqual({ width: 750, height: 600 });
+  });
+
+  it("livre que já cabe (900 × 700): não redimensiona", () => {
+    expect(finalCrop({ x: 0, y: 0, width: 900, height: 700 }, 900, 700, null).resize).toBeNull();
+  });
+});
+
+describe("withinPostRange · a API aceita de 9:16 a 16:9", () => {
+  it("dentro: 9:16, 16:9, quadrada, 4:3", () => {
+    expect(withinPostRange(900, 1600)).toBe(true);
+    expect(withinPostRange(1600, 900)).toBe(true);
+    expect(withinPostRange(800, 800)).toBe(true);
+    expect(withinPostRange(4000, 3000)).toBe(true);
+  });
+
+  it("fora: mais larga que 16:9 ou mais alta que 9:16", () => {
+    expect(withinPostRange(2000, 900)).toBe(false);
+    expect(withinPostRange(900, 2000)).toBe(false);
   });
 });

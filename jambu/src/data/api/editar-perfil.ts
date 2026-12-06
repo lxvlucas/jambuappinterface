@@ -27,6 +27,6 @@ export async function salvarPerfil(cliente: ClienteApi, conta: ContaDto, form: F
   return cliente.escrever("/api/usuarios/me", { metodo: "PUT", corpo }, contaSchema);
 }
 
-/** A foto já recortada em 3:4 e reduzida (a API exige retrato 3:4). */
+/** A foto já recortada em 1:1 e no tamanho exato (a API guarda o perfil quadrado). */
 export const enviarFotoPerfil = (cliente: ClienteApi, uri: string): Promise<FotoEnviadaDto> =>
   cliente.enviarArquivo("/api/usuarios/me/foto", { uri, nome: "perfil.jpg", tipo: "image/jpeg" }, fotoEnviadaSchema);
