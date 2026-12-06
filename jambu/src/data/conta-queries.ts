@@ -61,7 +61,7 @@ export function useSalvarPerfil() {
   });
 }
 
-/** Envia a foto já recortada em 3:4 e reduzida. */
+/** Envia a foto já recortada em 1:1 e no tamanho exato. */
 export function useEnviarFotoPerfil() {
   const cliente = useCliente();
   const client = useQueryClient();
