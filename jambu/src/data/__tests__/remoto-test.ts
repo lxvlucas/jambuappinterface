@@ -94,11 +94,25 @@ describe("dados remotos · carregar", () => {
     api.responder("GET /api/meals/m1", { status: 200, corpo: card("m1") });
     api.responder("GET /api/meals/m1/comentarios?limite=50", {
       status: 200,
-      corpo: { itens: [{ id: "c1", autor: { id: "bia", username: "bia", nome: "Bia" }, texto: "Que tacacá!", criadoEm: "2026-12-01T14:00:00Z" }], proximoCursor: null },
+      corpo: {
+        itens: [
+          // API antiga (antes do deploy): autor sem "avatar". Continua funcionando, sem foto.
+          { id: "c1", autor: { id: "bia", username: "bia", nome: "Bia" }, texto: "Que tacacá!", criadoEm: "2026-12-01T14:00:00Z" },
+          {
+            id: "c2",
+            autor: { id: "ana", username: "ana", nome: "Ana", avatar: { id: "f9", url: "/api/fotos/f9/conteudo", urlMiniatura: "/api/fotos/f9/miniatura", largura: 1080, altura: 1080 } },
+            texto: "Demais",
+            criadoEm: "2026-12-01T14:10:00Z",
+          },
+        ],
+        proximoCursor: null,
+      },
     });
     const detalhe = await carregarMeal(cliente, ctx, EU, "m1");
     expect(detalhe?.meal.comments).toEqual([
       { id: "c1", name: "Bia", username: "bia", avatarUrl: "", text: "Que tacacá!", timeAgo: expect.any(String), parentId: null },
+      // Avatar pequeno na lista: a miniatura basta.
+      { id: "c2", name: "Ana", username: "ana", avatarUrl: `${API}/api/fotos/f9/miniatura`, text: "Demais", timeAgo: expect.any(String), parentId: null },
     ]);
     expect(detalhe?.viewerAvatarUrl).toBeNull();
   });

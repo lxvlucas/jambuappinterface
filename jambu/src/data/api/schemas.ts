@@ -281,7 +281,8 @@ export const restauranteSchema = z.object({
 
 export const comentarioSchema = z.object({
   id: z.string(),
-  autor: usuarioResumoSchema,
+  // Mesmo autor do card; "avatar" pode faltar enquanto a API em produção for a anterior.
+  autor: autorSchema.extend({ avatar: fotoSchema.nullish().transform((foto) => foto ?? null) }),
   texto: z.string(),
   criadoEm: z.string(),
 }) satisfies z.ZodType<Schemas["ComentarioResponse"]>;

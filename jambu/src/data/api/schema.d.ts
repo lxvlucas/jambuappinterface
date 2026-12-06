@@ -1103,7 +1103,7 @@ export interface components {
             texto: string;
         };
         ComentarioResponse: {
-            autor: components["schemas"]["UsuarioResumoResponse"];
+            autor: components["schemas"]["AutorCard"];
             /** Format: date-time */
             criadoEm: string;
             /** Format: uuid */
