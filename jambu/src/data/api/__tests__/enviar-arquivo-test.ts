@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { criarCliente } from "@/data/api/cliente";
-import { parteDoArquivo } from "@/data/api/parte-arquivo";
+import { anexarArquivo } from "@/data/api/parte-arquivo";
 import { criarFetchFalso } from "@/data/auth/__tests__/fake-api";
 
 // O File do expo-file-system é nativo: no Jest, um substituto que só guarda o endereço.
@@ -19,8 +19,11 @@ const FOTO = { uri: "file:///data/cache/ImageManipulator/a.jpg", nome: "foto.jpg
 // SDK 58: o fetch global do Android é o expo/fetch, que não aceita a parte { uri, name, type } do React Native
 // (lança antes de enviar, e o app mostrava "sem conexão"). A foto vai como File do expo-file-system.
 describe("envio de arquivo", () => {
-  it("parteDoArquivo: File do expo-file-system no endereço da foto, não o objeto { uri }", () => {
-    const parte = parteDoArquivo(FOTO) as unknown as { uri: string };
+  it("anexarArquivo: File do expo-file-system no endereço da foto, não o objeto { uri }", async () => {
+    const form = new FormData();
+    const append = jest.spyOn(form, "append");
+    await anexarArquivo(form, "arquivo", FOTO);
+    const parte = append.mock.calls[0]?.[1] as unknown as { uri: string };
     expect(parte.constructor.name).not.toBe("Object");
     expect(parte.uri).toBe(FOTO.uri);
   });

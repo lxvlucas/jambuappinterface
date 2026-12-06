@@ -8,7 +8,7 @@
 import type { z } from "zod";
 import type { Sessao } from "@/data/auth/session";
 import { ErroApi, ErroRede, requisicao, type Opcoes } from "./http";
-import { parteDoArquivo } from "./parte-arquivo";
+import { anexarArquivo } from "./parte-arquivo";
 
 /** Esperas entre tentativas de leitura: somam 2 min, o tempo de o Render (plano gratuito) acordar. */
 export const ESPERAS_LEITURA_MS = [2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000] as const;
@@ -80,10 +80,10 @@ export function criarCliente({ apiUrl, fetch, sessao, esperar = (ms) => new Prom
         }
       }
     },
-    /** Upload multipart (campo `arquivo`), uma tentativa. A parte vem de `parteDoArquivo` (File no nativo). */
+    /** Upload multipart (campo `arquivo`), uma tentativa. A parte vem de `anexarArquivo` (File no nativo, Blob na web). */
     async enviarArquivo<T>(caminho: string, arquivo: ArquivoLocal, schema: z.ZodType<T>): Promise<T> {
       const form = new FormData();
-      form.append("arquivo", parteDoArquivo(arquivo));
+      await anexarArquivo(form, "arquivo", arquivo);
       return validar(await autenticada(caminho, { metodo: "POST", corpo: form }), schema);
     },
     /** POST/PUT/DELETE, uma tentativa. Com schema, valida o corpo; sem schema, resolve sem valor (ex.: 204). */
