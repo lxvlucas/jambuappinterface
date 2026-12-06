@@ -12,3 +12,9 @@ export function motivoErroPublicar(erro: unknown): string {
   if (erro instanceof Error) return `${erro.name}: ${erro.message}`.slice(0, MAXIMO);
   return "erro desconhecido";
 }
+
+/** Recusa da API (4xx com código, menos 401): o "detail" do ProblemDetail, que diz o que mudar. Senão, null. */
+export function explicacaoDaApi(erro: unknown): string | null {
+  if (!(erro instanceof ErroApi) || !erro.codigo || erro.status === 401) return null;
+  return erro.status >= 400 && erro.status < 500 ? erro.message : null;
+}

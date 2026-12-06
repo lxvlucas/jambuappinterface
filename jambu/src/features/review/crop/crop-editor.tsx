@@ -11,7 +11,7 @@ import { AppText } from "@/ui/app-text";
 import { GlassSurface } from "@/ui/glass/glass-surface";
 import { Icon } from "@/ui/icon";
 import { HeaderAction } from "../review-header";
-import { cropAction, fitRect, moveCrop, presetRect, resizeCrop, uploadSize, type Corner, type Rect } from "./crop-geometry";
+import { finalCrop, fitRect, moveCrop, presetRect, resizeCrop, type Corner, type Rect } from "./crop-geometry";
 
 export type EditedPhoto = { uri: string; width: number; height: number };
 
@@ -100,8 +100,27 @@ function Shade({ side, geometry }: { side: "top" | "bottom" | "left" | "right"; 
   return <Animated.View pointerEvents="none" style={[styles.shade, style]} />;
 }
 
-/** Retângulo de corte: borda e grade de terços. Arrastar move. */
-function CropFrame({ geometry }: { geometry: Geometry }) {
+/**
+ * Máscara redonda (foto de perfil): escurece os cantos de fora do círculo inscrito no quadrado e desenha a borda dele.
+ * Um anel com borda bem grossa, cortado pelo quadrado (overflow hidden), deixa só o círculo aberto.
+ */
+function CircleMask({ geometry }: { geometry: Geometry }) {
+  const { colors } = useJambuTheme();
+  const { rect, fit } = geometry;
+  const ring = useAnimatedStyle(() => {
+    const side = rect.get().width * fit.get().scale;
+    return { left: -side, top: -side, width: side * 3, height: side * 3, borderRadius: side * 1.5, borderWidth: side };
+  });
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[styles.ring, ring]} />
+      <View pointerEvents="none" style={[styles.circle, { borderColor: colors.ink }]} />
+    </>
+  );
+}
+
+/** Retângulo de corte: borda e grade de terços (ou o círculo, na foto de perfil). Arrastar move. */
+function CropFrame({ geometry, circle }: { geometry: Geometry; circle: boolean }) {
   const { colors } = useJambuTheme();
   const { rect, fit, size, start } = geometry;
   const pan = useMemo(
@@ -126,7 +145,8 @@ function CropFrame({ geometry }: { geometry: Geometry }) {
         <Shade key={side} side={side} geometry={geometry} />
       ))}
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.box, { borderColor: colors.ink }, box]}>
+        <Animated.View style={[styles.box, circle ? styles.boxCircle : { borderColor: colors.ink }, box]}>
+          {circle ? <CircleMask geometry={geometry} /> : null}
           {/* Grade de terços. */}
           <View pointerEvents="none" style={[styles.lineV, { left: "33.333%", backgroundColor: colors.ink }]} />
           <View pointerEvents="none" style={[styles.lineV, { left: "66.666%", backgroundColor: colors.ink }]} />
@@ -143,8 +163,10 @@ type Props = {
   uri: string | null;
   onCancel: () => void;
   onDone: (photo: EditedPhoto) => void;
-  /** Proporção fixa (largura ÷ altura), sem os botões de proporção. Ex.: 3 / 4 na foto de perfil. */
+  /** Proporção fixa (largura ÷ altura), sem os botões de proporção. Ex.: 1 na foto de perfil. */
   lockedAspect?: number;
+  /** "circle": mostra o corte como círculo (foto de perfil, que aparece redonda). Use com lockedAspect 1. */
+  mask?: "circle";
 };
 
 /**
@@ -152,17 +174,17 @@ type Props = {
  * cantos para corte livre, proporções prontas (1:1, 3:4, 9:16) e girar 90°. O corte e o giro só
  * viram arquivo ao concluir; recortar de novo parte da foto original.
  */
-export function CropEditor({ uri, onCancel, onDone, lockedAspect }: Props) {
+export function CropEditor({ uri, onCancel, onDone, lockedAspect, mask }: Props) {
   return (
     <Modal visible={uri !== null} animationType="fade" presentationStyle="fullScreen" onRequestClose={onCancel}>
       <GestureHandlerRootView style={styles.fill}>
-        <DarkSurface>{uri ? <CropContent uri={uri} onCancel={onCancel} onDone={onDone} lockedAspect={lockedAspect} /> : null}</DarkSurface>
+        <DarkSurface>{uri ? <CropContent uri={uri} onCancel={onCancel} onDone={onDone} lockedAspect={lockedAspect} mask={mask} /> : null}</DarkSurface>
       </GestureHandlerRootView>
     </Modal>
   );
 }
 
-function CropContent({ uri, onCancel, onDone, lockedAspect }: Omit<Props, "uri"> & { uri: string }) {
+function CropContent({ uri, onCancel, onDone, lockedAspect, mask }: Omit<Props, "uri"> & { uri: string }) {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const [image, setImage] = useState<ImageRef | null>(null);
@@ -233,11 +255,10 @@ function CropContent({ uri, onCancel, onDone, lockedAspect }: Omit<Props, "uri">
     if (!image || busy) return;
     setBusy(true);
     try {
-      const crop = cropAction(geometry.rect.get(), image.width, image.height);
-      // Já no tamanho que a API guarda: envio mais leve e menos memória no servidor.
-      const size = uploadSize(crop.width, crop.height);
+      // 1:1 e 3:4 saem na proporção exata e no tamanho que a API guarda (ela confere ao pixel); envio mais leve.
+      const { crop, resize } = finalCrop(geometry.rect.get(), image.width, image.height, aspect);
       const context = ImageManipulator.manipulate(image).crop(crop);
-      const result = await (await (size ? context.resize(size) : context).renderAsync()).saveAsync({
+      const result = await (await (resize ? context.resize(resize) : context).renderAsync()).saveAsync({
         compress: 0.9,
         format: SaveFormat.JPEG,
       });
@@ -271,7 +292,7 @@ function CropContent({ uri, onCancel, onDone, lockedAspect }: Omit<Props, "uri">
               style={{ position: "absolute", left: fit.x + stagePadding, top: fit.y + stagePadding, width: fit.width, height: fit.height }}
               accessibilityLabel="Foto sendo cortada"
             />
-            <CropFrame geometry={geometry} />
+            <CropFrame geometry={geometry} circle={mask === "circle"} />
             {(["topLeft", "topRight", "bottomLeft", "bottomRight"] as const).map((corner) => (
               <CornerHandle key={corner} corner={corner} geometry={geometry} />
             ))}
@@ -336,6 +357,9 @@ const styles = StyleSheet.create({
   centerText: { textAlign: "center", paddingHorizontal: 32 },
   shade: { position: "absolute", backgroundColor: "rgba(0,0,0,0.55)" },
   box: { position: "absolute", borderWidth: 1.5 },
+  boxCircle: { borderWidth: 0, overflow: "hidden" },
+  ring: { position: "absolute", borderColor: "rgba(0,0,0,0.55)" },
+  circle: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 9999, borderWidth: 1.5 },
   lineV: { position: "absolute", top: 0, bottom: 0, width: StyleSheet.hairlineWidth * 2, opacity: 0.45 },
   lineH: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth * 2, opacity: 0.45 },
   handle: { position: "absolute", width: handleTarget, height: handleTarget },

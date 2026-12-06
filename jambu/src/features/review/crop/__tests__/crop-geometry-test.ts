@@ -1,4 +1,4 @@
-import { cropAction, fitRect, moveCrop, presetRect, resizeCrop, uploadSize } from "@/features/review/crop/crop-geometry";
+import { cropAction, finalCrop, fitRect, moveCrop, presetRect, resizeCrop, uploadSize } from "@/features/review/crop/crop-geometry";
 
 // A API guarda no máximo 1080 × 1440 (post 3:4) e 1080 × 1080 (1:1): mandar maior só gasta rede e a memória do
 // servidor (512 MB no Render), que decodifica a foto inteira.
@@ -123,5 +123,57 @@ describe("cropAction · o corte final em pixels inteiros", () => {
       width: 2251,
       height: 3000,
     });
+  });
+});
+
+// A API confere a proporção ao pixel (largura × 4 == altura × 3; 1:1 igual) e a largura entre 600 e 1080. Arredondar
+// largura e altura separadas errava por 1 px em fotos pequenas (400 dados_invalidos na foto de perfil).
+describe("finalCrop · corte e tamanho finais exatos para a API", () => {
+  const ratio = (w: number, h: number) => w / h;
+
+  it("3:4 com 1 px sobrando no arredondamento: corta em 3:4 exato e reduz para 1080 × 1440", () => {
+    const { crop, resize } = finalCrop({ x: 10, y: 10, width: 1123.4, height: 1497.9 }, 4000, 3000, 3 / 4);
+    expect(crop.width * 4).toBe(crop.height * 3);
+    expect(crop).toMatchObject({ originX: 10, originY: 10 });
+    expect(resize).toEqual({ width: 1080, height: 1440 });
+  });
+
+  it("3:4 que já cabe (900 × 1200,9): corta 900 × 1200 e não redimensiona", () => {
+    const { crop, resize } = finalCrop({ x: 0, y: 0, width: 900.6, height: 1200.9 }, 2000, 2000, 3 / 4);
+    expect(crop).toMatchObject({ width: 900, height: 1200 });
+    expect(resize).toBeNull();
+  });
+
+  it("1:1 de 801 × 800: corta 800 × 800", () => {
+    const { crop, resize } = finalCrop({ x: 0, y: 0, width: 801, height: 800 }, 1000, 1000, 1);
+    expect(crop).toMatchObject({ width: 800, height: 800 });
+    expect(resize).toBeNull();
+  });
+
+  it("1:1 grande: reduz para 1080 × 1080", () => {
+    const { crop, resize } = finalCrop({ x: 0, y: 0, width: 2000.7, height: 2000.2 }, 3000, 3000, 1);
+    expect(ratio(crop.width, crop.height)).toBe(1);
+    expect(resize).toEqual({ width: 1080, height: 1080 });
+  });
+
+  it("1:1 pequeno (450 × 450): amplia para o mínimo da API, 600 × 600", () => {
+    expect(finalCrop({ x: 0, y: 0, width: 450, height: 450 }, 450, 450, 1).resize).toEqual({ width: 600, height: 600 });
+  });
+
+  it("3:4 pequeno (300 × 400): amplia para 600 × 800", () => {
+    expect(finalCrop({ x: 0, y: 0, width: 300, height: 400 }, 300, 400, 3 / 4).resize).toEqual({ width: 600, height: 800 });
+  });
+
+  it("nunca sai da foto: o corte exato só encolhe", () => {
+    const { crop } = finalCrop({ x: 299.6, y: 0, width: 300.7, height: 401 }, 600, 400, 3 / 4);
+    expect(crop.originX + crop.width).toBeLessThanOrEqual(600);
+    expect(crop.originY + crop.height).toBeLessThanOrEqual(400);
+    expect(crop.width * 4).toBe(crop.height * 3);
+  });
+
+  it("livre e 9:16 seguem como antes (cropAction + uploadSize)", () => {
+    const rect = { x: 0, y: 0, width: 1350.4, height: 2400.2 };
+    expect(finalCrop(rect, 3000, 3000, null)).toEqual({ crop: cropAction(rect, 3000, 3000), resize: uploadSize(1350, 2400) });
+    expect(finalCrop(rect, 3000, 3000, 9 / 16)).toEqual({ crop: cropAction(rect, 3000, 3000), resize: uploadSize(1350, 2400) });
   });
 });
