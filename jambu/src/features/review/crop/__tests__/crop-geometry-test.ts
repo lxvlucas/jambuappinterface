@@ -1,4 +1,29 @@
-import { cropAction, fitRect, moveCrop, presetRect, resizeCrop } from "@/features/review/crop/crop-geometry";
+import { cropAction, fitRect, moveCrop, presetRect, resizeCrop, uploadSize } from "@/features/review/crop/crop-geometry";
+
+// A API guarda no máximo 1080 × 1440 (post 3:4) e 1080 × 1080 (1:1): mandar maior só gasta rede e a memória do
+// servidor (512 MB no Render), que decodifica a foto inteira.
+describe("uploadSize · reduz a foto recortada para caber em 1080 × 1440", () => {
+  it("3:4 grande (1800 × 2400): 1080 × 1440 exatos, sem quebrar a proporção que a API exige", () => {
+    expect(uploadSize(1800, 2400)).toEqual({ width: 1080, height: 1440 });
+  });
+
+  it("3:4 de outro tamanho (3000 × 4000): também 1080 × 1440", () => {
+    expect(uploadSize(3000, 4000)).toEqual({ width: 1080, height: 1440 });
+  });
+
+  it("1:1 (2400 × 2400): 1080 × 1080", () => {
+    expect(uploadSize(2400, 2400)).toEqual({ width: 1080, height: 1080 });
+  });
+
+  it("alta e estreita (1350 × 2400): a altura manda, 810 × 1440", () => {
+    expect(uploadSize(1350, 2400)).toEqual({ width: 810, height: 1440 });
+  });
+
+  it("já cabe (900 × 1200): null, não reduz nem aumenta", () => {
+    expect(uploadSize(900, 1200)).toBeNull();
+    expect(uploadSize(1080, 1440)).toBeNull();
+  });
+});
 
 // O retângulo de corte vive em pixels da imagem; a tela só desenha (fitRect).
 describe("presetRect · proporção pronta: o maior retângulo centralizado", () => {
