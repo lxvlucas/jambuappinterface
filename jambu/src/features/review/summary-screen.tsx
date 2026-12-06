@@ -17,6 +17,7 @@ import { showToast } from "@/ui/toast";
 import { canPublish, remainingSlots } from "./draft";
 import { DishRow } from "./dish-row";
 import { PhotoSourceSheet } from "./photo-source-sheet";
+import { motivoErroPublicar } from "./publish-error";
 import { DishSheet, LinkSheet, ReviewInput, ReviewToolbar, useReviewEditor } from "./review-editor";
 import { useReviewDraft } from "./review-draft-context";
 import { ReviewGlow } from "./review-glow";
@@ -117,9 +118,12 @@ export function SummaryScreen() {
         {publish.isError && !publish.isPending ? (
           <GlassSurface variant="frost" style={styles.error}>
             <Icon name="no-network" size={20} color={colors.ink} />
-            <AppText variant="reviewHint" style={styles.errorText}>
-              Não deu para publicar.{"\n"}Sua avaliação continua aqui.
-            </AppText>
+            <View style={styles.errorText}>
+              <AppText variant="reviewHint">Não deu para publicar.{"\n"}Sua avaliação continua aqui.</AppText>
+              <AppText variant="reviewItemMeta" tone="muted" numberOfLines={2}>
+                {motivoErroPublicar(publish.error)}
+              </AppText>
+            </View>
             <Pressable onPress={share} accessibilityRole="button" hitSlop={12}>
               <AppText variant="reviewAction" tone="action">
                 Tentar de novo
@@ -164,5 +168,5 @@ const styles = StyleSheet.create({
   footerFade: { position: "absolute", left: 0, right: 0, top: -32, height: 32 },
   reason: { textAlign: "center" },
   error: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
-  errorText: { flex: 1 },
+  errorText: { flex: 1, gap: 2 },
 });
