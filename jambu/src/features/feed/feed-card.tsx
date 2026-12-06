@@ -30,11 +30,13 @@ type Props = {
   contentWidth: number;
   onLike: (mealId: string) => void;
   onSave: (mealId: string) => void;
+  /** Três pontinhos → apagar; só chega a ser usado nos próprios posts. */
+  onDelete: (mealId: string) => void;
   /** Toque numa foto: abre o visualizador por cima do feed. */
   onOpenPhoto: (mealId: string, index: number) => void;
 };
 
-export function FeedCard({ item, contentWidth, onLike, onSave, onOpenPhoto }: Props) {
+export function FeedCard({ item, contentWidth, onLike, onSave, onDelete, onOpenPhoto }: Props) {
   const { colors } = useJambuTheme();
   const { meal, liked, saved } = item;
   const openMeal = () => pushOnce({ pathname: "/meal/[id]", params: { id: meal.id, from: "Feed" } });
@@ -113,6 +115,7 @@ export function FeedCard({ item, contentWidth, onLike, onSave, onOpenPhoto }: Pr
           onComment={() => openComments(meal.id)}
           onLike={() => onLike(meal.id)}
           onSave={() => onSave(meal.id)}
+          onMore={item.mine ? () => onDelete(meal.id) : undefined}
         />
       </View>
     </Pressable>

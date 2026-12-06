@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useJambuTheme } from "@/design/theme";
@@ -20,6 +20,7 @@ import { dishSequence, firstPendingDish } from "./dish-sequence";
 import { RatingInput } from "./rating-input";
 import { useReviewDraft } from "./review-draft-context";
 import { useContentWidth } from "@/ui/shell-layout";
+import { confirmar } from "@/ui/confirm";
 
 // Figma "Criar pratos · 1 de 2" (393 × 852): foto de 458 de altura que se dissolve no fundo
 // (58 de degradê), formulário com margens de 20, botão de 52 no pé.
@@ -83,18 +84,12 @@ function DishForm({ dish, editing, returnTo }: { dish: Dish; editing: boolean; r
   const [original] = useState(dish.imageUrl);
   const [cropping, setCropping] = useState(false);
 
-  const remove = () =>
-    Alert.alert("Remover prato?", "O prato e a foto saem desta avaliação.", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Remover",
-        style: "destructive",
-        onPress: () => {
-          dispatch({ type: "remove", id: dish.id });
-          router.back();
-        },
-      },
-    ]);
+  const remove = async () => {
+    const sim = await confirmar({ titulo: "Remover prato?", mensagem: "O prato e a foto saem desta avaliação.", acao: "Remover" });
+    if (!sim) return;
+    dispatch({ type: "remove", id: dish.id });
+    router.back();
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -198,7 +193,7 @@ function DishForm({ dish, editing, returnTo }: { dish: Dish; editing: boolean; r
               onPress={save}
               icon={<Icon name="check" size={16} color={colors.ink} />}
             />
-            <Pressable onPress={remove} accessibilityRole="button" style={styles.remove}>
+            <Pressable onPress={() => void remove()} accessibilityRole="button" style={styles.remove}>
               <AppText variant="reviewAction" tone="error">
                 Remover prato
               </AppText>

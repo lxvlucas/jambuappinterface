@@ -4,7 +4,7 @@ import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Pressable, StyleSheet, View, type TextInput } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useToggleLike, useToggleSave } from "@/data/feed-queries";
+import { useApagarPost, useToggleLike, useToggleSave } from "@/data/feed-queries";
 import { respostasDisponiveis, useAddComment, useMeal, useToggleFollow, type MealDetail } from "@/data/meal-queries";
 import { useJambuTheme } from "@/design/theme";
 import { commentThreads } from "@/domain/comment-threads";
@@ -19,6 +19,7 @@ import { SkeletonPulse } from "@/ui/skeleton";
 import { CommentComposer } from "./comment-composer";
 import { CommentThreadView } from "./comment-thread-view";
 import { DishPhotos } from "@/features/feed/dish-photos";
+import { perguntarEApagar } from "./apagar-post";
 import { MealActions } from "./meal-actions";
 import { OverallGauge } from "./overall-gauge";
 import { ReviewBody } from "./review-body";
@@ -55,6 +56,7 @@ function PostHeader({ detail, backLabel, onOpenDish }: {
   const follow = useToggleFollow();
   const like = useToggleLike();
   const save = useToggleSave();
+  const apagar = useApagarPost();
   const { colors } = useJambuTheme();
   const width = useContentWidth();
   const { meal } = detail;
@@ -135,6 +137,7 @@ function PostHeader({ detail, backLabel, onOpenDish }: {
           saved={detail.saved}
           onLike={() => like.mutate(meal.id)}
           onSave={() => save.mutate(meal.id)}
+          onMore={detail.mine ? () => void perguntarEApagar(meal.id, apagar, () => router.back()) : undefined}
         />
         {commentCount > 0 ? (
           <>

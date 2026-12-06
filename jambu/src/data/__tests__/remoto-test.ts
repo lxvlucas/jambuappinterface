@@ -161,6 +161,22 @@ describe("ações do post · curtir, salvar, seguir (otimistas)", () => {
     expect(doFeed()).toMatchObject({ liked: false, meal: { stats: { likesCount: 3 } } });
   });
 
+  it("apagar manda DELETE e tira o post do feed e da tela do post", async () => {
+    const { api, acoes, queryClient } = comFeed();
+    api.responder("DELETE /api/meals/m1", { status: 204 });
+    await acoes.apagar("m1");
+    expect(api.chamadas.map((c) => `${c.metodo} ${c.url.replace(API, "")}`)).toEqual(["DELETE /api/meals/m1"]);
+    expect(queryClient.getQueryData<InfiniteData<PaginaFeed>>(feedKeys.tab("forYou"))!.pages[0]!.itens).toEqual([]);
+    expect(queryClient.getQueryData(mealKeys.detail("m1"))).toBeUndefined();
+  });
+
+  it("apagar recusado pela API: o post continua e o erro chega a quem chamou", async () => {
+    const { api, acoes, doFeed } = comFeed();
+    api.responder("DELETE /api/meals/m1", { status: 403, corpo: { status: 403, codigo: "PROIBIDO", detail: "Não é seu." } });
+    await expect(acoes.apagar("m1")).rejects.toThrow("Não é seu.");
+    expect(doFeed().meal.id).toBe("m1");
+  });
+
   it("salvar usa a rota de salvos; seguir marca todos os posts da pessoa", async () => {
     const { api, acoes, doFeed, doPost } = comFeed();
     api.responder("PUT /api/meals/m1/salvo", { status: 204 });

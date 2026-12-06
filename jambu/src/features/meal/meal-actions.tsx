@@ -12,13 +12,15 @@ type Props = {
   saved: boolean;
   onLike: () => void;
   onSave: () => void;
+  /** Mais opções (hoje só "Apagar post", nos próprios posts). Sem ela, o botão fica desabilitado. */
+  onMore?: () => void;
 };
 
 /**
  * Ações da crítica (Figma "Ações da crítica"): curtir com contagem à esquerda; salvar e mais
  * opções à direita. Ícones de 18 em alvos de 44. Curtir e salvar animam como no feed (motion.md).
  */
-export function MealActions({ mealId, likes, liked, saved, onLike, onSave }: Props) {
+export function MealActions({ mealId, likes, liked, saved, onLike, onSave, onMore }: Props) {
   const { colors } = useJambuTheme();
   const press = (action: () => void) => () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -46,10 +48,17 @@ export function MealActions({ mealId, likes, liked, saved, onLike, onSave }: Pro
       >
         <BookmarkIcon active={saved} itemId={mealId} size={18} />
       </Pressable>
-      {/* Menu de opções ainda sem desenho: visível e desabilitado, como no feed. */}
-      <View accessible accessibilityRole="button" accessibilityLabel="Mais opções" accessibilityState={{ disabled: true }} style={styles.square}>
+      {/* Nos posts dos outros o menu ainda não tem opções: visível e desabilitado, como no feed. */}
+      <Pressable
+        onPress={onMore}
+        disabled={!onMore}
+        accessibilityRole="button"
+        accessibilityLabel="Mais opções"
+        accessibilityState={{ disabled: !onMore }}
+        style={styles.square}
+      >
         <Icon name="more-horizontal" size={18} color={colors.muted} />
-      </View>
+      </Pressable>
     </View>
   );
 }

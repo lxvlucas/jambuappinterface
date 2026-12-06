@@ -121,6 +121,20 @@ export function criarAcoesDoPost(client: QueryClient, cliente: ClienteApi) {
         mudarPerfil(client, userId, v);
       });
     },
+    /**
+     * Apaga o próprio post (a API confere que é de quem pede). Não é otimista: só some depois do 204; se a API
+     * recusar, o erro volta para a tela. Recarrega perfil, restaurante, Eatlist e Explorar, mas não a tela do post.
+     */
+    async apagar(mealId: string) {
+      await cliente.escrever(`/api/meals/${encodeURIComponent(mealId)}`, { metodo: "DELETE" });
+      client.setQueriesData<InfiniteData<PaginaFeed>>({ queryKey: feedKeys.all }, (dados) =>
+        dados ? { ...dados, pages: dados.pages.map((p) => ({ ...p, itens: p.itens.filter((v) => v.meal.id !== mealId) })) } : dados,
+      );
+      client.removeQueries({ queryKey: mealKeys.detail(mealId), exact: true });
+      await Promise.all(
+        [feedKeys.all, ["profile"], ["restaurant"], ["eatlist"], ["explore"]].map((queryKey) => client.invalidateQueries({ queryKey })),
+      );
+    },
     /** Salvar/tirar o restaurante dos salvos (Eatlist). */
     salvarRestaurante(restauranteId: string) {
       const ligar = !(client.getQueryData<RestaurantHeader | null>(restaurantKeys.detail(restauranteId))?.saved ?? false);
