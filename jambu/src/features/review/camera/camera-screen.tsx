@@ -15,6 +15,7 @@ import { useReviewDraft } from "../review-draft-context";
 import { flashInfo, type Flash } from "./flash";
 import { singleFlight } from "./single-flight";
 import { shutterSize, viewfinder } from "./viewfinder";
+import { useContentWidth } from "@/ui/shell-layout";
 
 const buttonSize = 48;
 
@@ -58,6 +59,8 @@ function CameraContent() {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
+  // No PC a câmera abre na coluna central: a largura é a dela, não a da janela.
+  const contentWidth = useContentWidth();
   const { draft, dispatch } = useReviewDraft();
   const { returnTo } = useLocalSearchParams<{ returnTo?: "summary" }>();
   const [permission, requestPermission] = useCameraPermissions();
@@ -70,7 +73,7 @@ function CameraContent() {
   const [ready, setReady] = useState(false);
   const [flash, setFlash] = useState<Flash>("off");
   const [failed, setFailed] = useState(false);
-  const frame = viewfinder({ width: screen.width, height: screen.height, top: insets.top, bottom: insets.bottom });
+  const frame = viewfinder({ width: contentWidth, height: screen.height, top: insets.top, bottom: insets.bottom });
   const full = pickSlots(draft) === 0;
   const flashState = flashInfo(flash);
 

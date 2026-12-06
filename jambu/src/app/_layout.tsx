@@ -14,6 +14,7 @@ import { QueryProvider } from "@/data/query-provider";
 import { JambuThemeProvider, useJambuTheme } from "@/design/theme";
 import type { ErrorBoundaryProps } from "expo-router";
 import { RouteError } from "@/features/route-error/route-error";
+import { DesktopShell } from "@/ui/desktop-shell";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -44,7 +45,10 @@ function RootNavigator() {
       }}
     >
       <StatusBar style={dark ? "light" : "dark"} />
-      {Platform.OS === "android" ? <AndroidStack entrou={entrou} /> : <NativeStack entrou={entrou} />}
+      {/* Web no PC: navegação e perfil nas laterais, telas na coluna central. */}
+      <DesktopShell signedIn={entrou}>
+        {Platform.OS === "android" ? <AndroidStack entrou={entrou} /> : <NativeStack entrou={entrou} />}
+      </DesktopShell>
     </ThemeProvider>
   );
 }

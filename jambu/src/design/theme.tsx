@@ -4,6 +4,7 @@ import { AccessibilityInfo, Platform, useColorScheme } from "react-native";
 import { loadPreferences, updatePreferences, usePreferences } from "@/data/preferences-store";
 import type { ThemePreference } from "@/domain/preferences";
 import { palette, type ThemeColors } from "./tokens";
+import { setWebPageColor } from "./web-page-color";
 
 export type { ThemeColors } from "./tokens";
 export type { ThemePreference } from "@/domain/preferences";
@@ -59,7 +60,9 @@ export function JambuThemeProvider({ children }: { children: ReactNode }) {
   // Fundo da raiz nativa (atrás de todas as telas). Sem isto, o Android mostra a janela branca
   // nas transições de volta, quando a tela que sai é desmontada antes da animação terminar.
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync(palette[dark ? "dark" : "light"].background).catch(() => {});
+    const background = palette[dark ? "dark" : "light"].background;
+    SystemUI.setBackgroundColorAsync(background).catch(() => {});
+    if (Platform.OS === "web") setWebPageColor(background);
   }, [dark]);
   return (
     <ThemeContext.Provider

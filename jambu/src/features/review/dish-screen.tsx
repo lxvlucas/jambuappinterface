@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Alert, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useJambuTheme } from "@/design/theme";
@@ -19,6 +19,7 @@ import { applyDishForm, validateDishForm } from "./dish-form";
 import { dishSequence, firstPendingDish } from "./dish-sequence";
 import { RatingInput } from "./rating-input";
 import { useReviewDraft } from "./review-draft-context";
+import { useContentWidth } from "@/ui/shell-layout";
 
 // Figma "Criar pratos · 1 de 2" (393 × 852): foto de 458 de altura que se dissolve no fundo
 // (58 de degradê), formulário com margens de 20, botão de 52 no pé.
@@ -46,7 +47,7 @@ export function DishScreen() {
 function DishForm({ dish, editing, returnTo }: { dish: Dish; editing: boolean; returnTo?: "summary" }) {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const { draft, dispatch } = useReviewDraft();
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [name, setName] = useState(dish.name);

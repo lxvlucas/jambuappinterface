@@ -1,6 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RestaurantRow } from "@/data/eatlist-queries";
 import { useExplore, useExploreSearch, type ExploreHome, type ExploreSearch } from "@/data/explore-queries";
@@ -17,6 +17,7 @@ import { Icon } from "@/ui/icon";
 import { useNavBarInset } from "@/ui/nav-bar";
 import { pushOnce } from "@/ui/navigate";
 import { usePullRefresh } from "@/ui/pull-refresh";
+import { useContentWidth } from "@/ui/shell-layout";
 
 type Kind = "all" | "dishes" | "restaurants" | "people";
 const kinds: { value: Kind; label: string }[] = [
@@ -96,7 +97,7 @@ export function ExploreScreen() {
   const { colors } = useJambuTheme();
   const insets = useSafeAreaInsets();
   const navInset = useNavBarInset();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const query = useExplore();
   const [text, setText] = useState("");
   // A busca é no servidor (2 letras ou mais); antes disso, o início.

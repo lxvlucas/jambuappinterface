@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { useReducedMotion, type CSSStyle } from "react-native-reanimated";
 import { cssEaseOut } from "@/design/easing";
 import { motion } from "@/design/motion";
 import { useJambuTheme } from "@/design/theme";
 import { AppText } from "./app-text";
+import { useContentWidth } from "./shell-layout";
 
 // Estilo CSS do Reanimated: tipado por CSSStyle (o StyleSheet do RN tipa transition* como string).
 const indicatorTransition = {
@@ -25,7 +26,7 @@ type Props<T extends string> = {
  */
 export function TabBar<T extends string>({ tabs, value, onChange, inset = 0 }: Props<T>) {
   const { colors } = useJambuTheme();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const reduced = useReducedMotion();
   const tabWidth = (width - inset * 2) / tabs.length;
   const index = Math.max(0, tabs.findIndex((tab) => tab.value === value));
