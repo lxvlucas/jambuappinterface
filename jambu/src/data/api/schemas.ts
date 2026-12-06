@@ -327,4 +327,6 @@ export type RestauranteDto = z.infer<typeof restauranteSchema>;
 export type RestauranteResumoDto = z.infer<typeof restauranteResumoSchema>;
 export type RestauranteResumidoDto = z.infer<typeof restauranteResumidoSchema>;
 export type ComentarioDto = z.infer<typeof comentarioSchema>;
+export type ContaDto = z.infer<typeof contaSchema>;
+export type FotoEnviadaDto = z.infer<typeof fotoEnviadaSchema>;
 export type Problem = z.infer<typeof problemSchema>;
