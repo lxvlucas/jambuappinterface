@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { launchImageLibraryAsync } from "expo-image-picker";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useCreateList } from "@/data/eatlist-queries";
 import { useJambuTheme } from "@/design/theme";
 import { maxListDescription, maxListTitle, validateListForm, type PickItem } from "@/domain/lists";
@@ -9,6 +9,7 @@ import { AppText } from "@/ui/app-text";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { pushOnce } from "@/ui/navigate";
+import { escolher } from "@/ui/confirm";
 import { ListSheet } from "./list-sheet";
 import { PostPicker } from "./post-picker";
 
@@ -26,10 +27,9 @@ function CoverPicker({ photo, onChange }: { photo: string | null; onChange: (pho
       void choose();
       return;
     }
-    Alert.alert("Capa da lista", undefined, [
-      { text: "Trocar foto", onPress: () => void choose() },
-      { text: "Remover foto", style: "destructive", onPress: () => onChange(null) },
-      { text: "Cancelar", style: "cancel" },
+    escolher("Capa da lista", [
+      { texto: "Trocar foto", acao: () => void choose() },
+      { texto: "Remover foto", destrutiva: true, acao: () => onChange(null) },
     ]);
   };
   return (
