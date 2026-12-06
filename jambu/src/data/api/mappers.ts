@@ -100,13 +100,13 @@ export function mealFromApi(dto: MealDto, { apiUrl, now = Date.now() }: MapperCo
   return { meal, likedByMe: dto.curtidaPorMim, savedByMe: dto.salvaPorMim, followingAuthor: dto.seguindoAutor };
 }
 
-/** Comentário da API → Comment das telas. A API não manda foto de quem comenta: avatar vazio, como a tela já trata. */
-export function commentFromApi(dto: ComentarioDto, now: number = Date.now()): Comment {
+/** Comentário da API → Comment das telas. Foto de quem comenta: a miniatura (o avatar é pequeno); sem foto, vazio. */
+export function commentFromApi(dto: ComentarioDto, apiUrl: string, now: number = Date.now()): Comment {
   return {
     id: dto.id,
     name: dto.autor.nome,
     username: dto.autor.username,
-    avatarUrl: "",
+    avatarUrl: absoluteUrl(apiUrl, dto.autor.avatar?.urlMiniatura),
     text: dto.texto,
     timeAgo: timeAgo(dto.criadoEm, now),
     parentId: null,

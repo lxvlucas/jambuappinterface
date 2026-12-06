@@ -106,7 +106,7 @@ export async function carregarMeal(cliente: ClienteApi, ctx: MapperContext, eu: 
       cliente.ler(`/api/meals/${id(mealId)}/comentarios?limite=${COMENTARIOS_NO_POST}`, comentarioPageSchema),
     ]);
     const view = viewFromApi(dto, ctx, eu.id);
-    const comments = comentarios.itens.map((c) => commentFromApi(c, ctx.now));
+    const comments = comentarios.itens.map((c) => commentFromApi(c, ctx.apiUrl, ctx.now));
     return { ...view, meal: { ...view.meal, comments }, viewerAvatarUrl: eu.avatarUrl };
   });
 }
