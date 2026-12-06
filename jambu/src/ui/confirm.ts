@@ -28,3 +28,8 @@ export function escolher(titulo: string, opcoes: OpcaoMenu[]): void {
     { text: "Cancelar", style: "cancel" as const },
   ]);
 }
+
+/** Aviso só com "OK" (ex.: um erro). */
+export function avisar(titulo: string, mensagem?: string): void {
+  Alert.alert(titulo, mensagem);
+}

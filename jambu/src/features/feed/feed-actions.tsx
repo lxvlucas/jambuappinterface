@@ -49,9 +49,11 @@ type Props = {
   onComment: () => void;
   onLike: () => void;
   onSave: () => void;
+  /** Mais opções (hoje só "Apagar post", nos próprios posts). Sem ela, o botão fica desabilitado. */
+  onMore?: () => void;
 };
 
-export function FeedActions({ mealId, comments, likes, liked, saved, onComment, onLike, onSave }: Props) {
+export function FeedActions({ mealId, comments, likes, liked, saved, onComment, onLike, onSave, onMore }: Props) {
   const { colors } = useJambuTheme();
   return (
     <View style={styles.row}>
@@ -68,8 +70,8 @@ export function FeedActions({ mealId, comments, likes, liked, saved, onComment, 
       <Action label={saved ? "Remover da Eatlist" : "Salvar na Eatlist"} selected={saved} haptic onPress={onSave}>
         <BookmarkIcon active={saved} itemId={mealId} size={iconSize} />
       </Action>
-      {/* O menu de opções ainda não tem desenho: o botão fica visível e desabilitado. */}
-      <Action label="Mais opções" disabled>
+      {/* Nos posts dos outros o menu ainda não tem opções: fica visível e desabilitado. */}
+      <Action label="Mais opções" disabled={!onMore} onPress={onMore}>
         <Icon name="more-horizontal" size={iconSize} color={colors.muted} />
       </Action>
     </View>

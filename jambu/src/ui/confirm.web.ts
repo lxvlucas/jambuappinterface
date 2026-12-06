@@ -14,3 +14,8 @@ export function escolher(titulo: string, opcoes: OpcaoMenu[]): void {
   const escolhida = opcoes.find((opcao) => globalThis.confirm(texto(titulo, `${opcao.texto}?`)));
   escolhida?.acao();
 }
+
+/** Web: o Alert.alert não aparece; o aviso é o do navegador. */
+export function avisar(titulo: string, mensagem?: string): void {
+  globalThis.alert(texto(titulo, mensagem));
+}

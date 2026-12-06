@@ -30,3 +30,5 @@ export function useFeed(tab: FeedTab) {
 
 export const useToggleLike = () => ({ mutate: useAcoesDoPost().post.curtir });
 export const useToggleSave = () => ({ mutate: useAcoesDoPost().post.salvar });
+/** Apaga o próprio post (só some depois que a API confirmar). */
+export const useApagarPost = () => useAcoesDoPost().post.apagar;

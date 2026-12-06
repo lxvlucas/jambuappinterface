@@ -8,7 +8,7 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFeed, useToggleLike, useToggleSave, type FeedItem } from "@/data/feed-queries";
+import { useApagarPost, useFeed, useToggleLike, useToggleSave, type FeedItem } from "@/data/feed-queries";
 import { cssEaseOut } from "@/design/easing";
 import { motion } from "@/design/motion";
 import { useJambuTheme } from "@/design/theme";
@@ -16,6 +16,7 @@ import type { FeedTab } from "@/domain/feed";
 import { useNavBarInset } from "@/ui/nav-bar";
 import { useTabReselect } from "@/ui/tab-reselect";
 import { PhotoViewer } from "@/features/media/photo-viewer";
+import { perguntarEApagar } from "@/features/meal/apagar-post";
 import { openComments } from "@/features/meal/open-comments";
 import { cardContentWidth, FeedCard } from "./feed-card";
 import { FeedTabs, FeedTop, feedTopHeight } from "./feed-header";
@@ -63,6 +64,7 @@ export function FeedScreen() {
   const feed = useFeed(tab);
   const like = useToggleLike();
   const save = useToggleSave();
+  const apagar = useApagarPost();
   const contentWidth = cardContentWidth(width);
   const bottomSpace = navInset + 24;
 
@@ -143,6 +145,7 @@ export function FeedScreen() {
               contentWidth={contentWidth}
               onLike={(id) => like.mutate(id)}
               onSave={(id) => save.mutate(id)}
+              onDelete={(id) => void perguntarEApagar(id, apagar)}
               onOpenPhoto={(mealId, index) => setViewer({ mealId, index })}
             />
           )}
